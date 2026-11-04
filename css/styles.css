@@ -1,0 +1,182 @@
+/* ===== Habit Flow · estilos base (paleta tipo Apple) ===== */
+:root {
+  --rosa: #ff2d55;
+  --rosa-oscuro: #e0224a;
+  --negro: #000000;
+  --texto: #1d1d1f;
+  --texto-suave: #6e6e73;
+  --fondo: #f2f2f7;
+  --superficie: #ffffff;
+  --borde: #d1d1d6;
+  --error: #d70015;
+  --exito: #248a3d;
+
+  /* colores suaves de las herramientas (para el Dashboard) */
+  --azul-suave: #bff2f5;
+  --amarillo-suave: #ffe999;
+  --rosa-suave: #ffb8b8;
+  --morado-suave: #ea9bf7;
+
+  --radio-tarjeta: 20px;
+  --radio-boton: 999px;
+  --radio-campo: 12px;
+  --sombra: 0 8px 30px rgba(0, 0, 0, 0.08);
+  --fuente: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  color: var(--texto);
+  background: var(--fondo);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.marca {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-size: 1.4rem;
+  color: var(--negro);
+  text-decoration: none;
+}
+
+/* ===== Pantallas de acceso ===== */
+.acceso {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.acceso__contenedor {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+}
+
+.tarjeta {
+  width: 100%;
+  background: var(--superficie);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra);
+  padding: 32px 28px;
+}
+
+.tarjeta h1 {
+  margin: 0 0 6px;
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+.tarjeta__subtitulo {
+  margin: 0 0 24px;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+
+/* ===== Formularios ===== */
+.campo { margin-bottom: 16px; }
+
+.campo label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--texto);
+  background: #fbfbfd;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-campo);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.campo input::placeholder { color: #aeaeb2; }
+
+.campo input:focus {
+  outline: none;
+  border-color: #0a84ff;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+
+.campo--error input { border-color: var(--error); }
+
+.campo__error {
+  display: block;
+  min-height: 1.1em;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--error);
+}
+
+.fila-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.enlace {
+  color: var(--rosa);
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+.enlace:hover { text-decoration: underline; }
+
+.alinear-derecha { text-align: right; margin: -4px 0 16px; }
+
+.boton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: 13px 20px;
+  font: inherit;
+  font-weight: 700;
+  color: #fff;
+  background: var(--rosa);
+  border: 0;
+  border-radius: var(--radio-boton);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.boton:hover { background: var(--rosa-oscuro); }
+.boton:active { transform: scale(0.98); }
+.boton:focus-visible { outline: 3px solid rgba(10, 132, 255, 0.5); outline-offset: 2px; }
+.boton[disabled] { opacity: 0.6; cursor: wait; }
+
+.mensaje {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--radio-campo);
+  font-size: 0.9rem;
+  display: none;
+}
+.mensaje--visible { display: block; }
+.mensaje--error { background: #ffe5e8; color: var(--error); }
+.mensaje--exito { background: #e3f6e8; color: var(--exito); }
+
+.pie-tarjeta {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 480px) {
+  .fila-dos { grid-template-columns: 1fr; gap: 0; }
+  .tarjeta { padding: 26px 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

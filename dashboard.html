@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Habit Flow</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+  <header id="barra"></header>
+
+  <main class="pagina">
+    <h1 id="saludo">Hola</h1>
+    <p class="pagina__intro">¿Qué quieres hacer hoy?</p>
+
+    <div class="herramientas">
+      <a class="herramienta herramienta--azul" href="metodos.html">
+        <div><h3>Métodos de estudio</h3><p>Flashcards y cuestionarios con IA.</p></div>
+        <span class="herramienta__ir">Abrir</span>
+      </a>
+      <a class="herramienta herramienta--amarillo" href="rutinas.html">
+        <div><h3>Ejercicio y bienestar</h3><p>Rutinas para casa o gimnasio.</p></div>
+        <span class="herramienta__ir">Abrir</span>
+      </a>
+      <a class="herramienta herramienta--rosa" href="comunidad.html">
+        <div><h3>Comunidad</h3><p>Publicaciones y comentarios.</p></div>
+        <span class="herramienta__ir">Abrir</span>
+      </a>
+      <a class="herramienta herramienta--morado" href="habitos.html">
+        <div><h3>Seguimiento de hábitos</h3><p>Tu progreso diario.</p></div>
+        <span class="herramienta__ir">Abrir</span>
+      </a>
+    </div>
+  </main>
+
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    protegerPagina();
+    pintarBarra();
+    const s = obtenerSesion();
+    if (s) document.getElementById("saludo").textContent = "Hola, " + s.nombre;
+  </script>
+</body>
+</html>

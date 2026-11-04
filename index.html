@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Habit Flow · Herramientas de estudio, ejercicio y comunidad</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+  <header id="barra"></header>
+
+  <main>
+    <section class="portada">
+      <h1>SUPERA TUS LÍMITES Y HAZ TU VERSIÓN AQUÍ Y AHORA</h1>
+      <p>Habit Flow te acompaña en tu rutina académica y personal: herramientas de estudio, ejercicio en casa y una comunidad que te ayuda a mantener el rumbo.</p>
+      <div class="portada__botones">
+        <a class="boton boton--auto" id="btn-comenzar" href="registro.html">Comenzar Ahora</a>
+        <a class="boton boton--auto boton--contorno" href="#herramientas">Ver Herramientas</a>
+      </div>
+    </section>
+
+    <section class="seccion" id="herramientas">
+      <div class="seccion__interior">
+        <h2>HERRAMIENTAS PRINCIPALES</h2>
+        <div class="herramientas">
+          <a class="herramienta herramienta--azul" href="metodos.html">
+            <div><h3>Métodos de estudio</h3><p>Flashcards y cuestionarios generados con IA a partir de tu tema.</p></div>
+            <span class="herramienta__ir">Ir a métodos de estudio</span>
+          </a>
+          <a class="herramienta herramienta--amarillo" href="rutinas.html">
+            <div><h3>Ejercicio y bienestar</h3><p>Rutinas guiadas para casa o gimnasio, con temporizador de descanso.</p></div>
+            <span class="herramienta__ir">Ir a rutinas</span>
+          </a>
+          <a class="herramienta herramienta--rosa" href="comunidad.html">
+            <div><h3>Comunidad</h3><p>Comparte publicaciones y conversa con otros estudiantes.</p></div>
+            <span class="herramienta__ir">Ir a la comunidad</span>
+          </a>
+          <a class="herramienta herramienta--morado" href="habitos.html">
+            <div><h3>Seguimiento de hábitos</h3><p>Lleva el control de tus hábitos día a día.</p></div>
+            <span class="herramienta__ir">Ir a hábitos</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/auth.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    pintarBarra();
+    // Si ya inició sesión, "Comenzar Ahora" lo lleva al Dashboard
+    if (obtenerSesion()) document.getElementById("btn-comenzar").href = "dashboard.html";
+  </script>
+</body>
+</html>
