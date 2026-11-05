@@ -6,22 +6,48 @@
   <title>Flashcards con IA · Habit Flow</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/flashcards.css">
 </head>
 <body>
   <header id="barra"></header>
 
   <main class="pagina">
     <h1>Flashcards con IA</h1>
-    <p class="pagina__intro">Escribe un tema y genera 10 tarjetas para estudiar.</p>
-    <div class="proximamente">
-      <p><strong>Esta herramienta se está construyendo.</strong></p>
-      <p>Pronto podrás usarla desde aquí.</p>
-      <a class="boton boton--auto" href="dashboard.html">Volver al Dashboard</a>
+    <p class="pagina__intro">Escribe un tema y se generan 10 tarjetas para estudiar. Toca una tarjeta para ver la respuesta.</p>
+
+    <section class="tarjeta generador" aria-label="Generar flashcards">
+      <div id="mensaje" class="mensaje" role="alert"></div>
+      <form id="form-flashcards" novalidate>
+        <div class="generador__fila">
+          <div class="campo">
+            <label for="tema">Tema</label>
+            <input id="tema" name="tema" type="text" maxlength="100" placeholder="Ejemplo: Redes de computadoras" autocomplete="off" required>
+            <span class="campo__error" data-error-para="tema"></span>
+          </div>
+          <button class="boton" id="btn-generar" type="submit">Generar tarjetas</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="estado" class="estado" role="status">
+      <span class="giro" aria-hidden="true"></span>
+      <span>Generando tus tarjetas… puede tardar unos segundos.</span>
     </div>
+
+    <section id="resultado" hidden>
+      <h2 class="subtitulo" id="titulo-resultado"></h2>
+      <div id="tarjetas" class="tarjetas-grid"></div>
+    </section>
+
+    <section aria-labelledby="titulo-favoritas">
+      <h2 class="subtitulo" id="titulo-favoritas">Mis favoritas</h2>
+      <div id="favoritas" class="favoritas"></div>
+    </section>
   </main>
 
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
-  <script>protegerPagina(); pintarBarra();</script>
+  <script src="js/flashcards.js"></script>
+  <script>protegerPagina(); pintarBarra(); iniciarFlashcards();</script>
 </body>
 </html>
