@@ -1,174 +1,211 @@
-/* ===== Habit Flow · flashcards =====
-   Pide las tarjetas al servidor (/api/flashcards), las muestra y guarda las favoritas.
-   Todo el texto de la IA se inserta con textContent para que nunca se interprete como HTML. */
+/* ===== Habit Flow · pantalla principal de Flashcards (lista de mazos, nuevo mazo, crear con IA) ===== */
 function iniciarFlashcards() {
-  const sesion = obtenerSesion();
-  if (!sesion) return; // protegerPagina() ya lo está redirigiendo al login
+  if (!obtenerSesion()) return; // protegerPagina() ya lo está redirigiendo al login
 
-  const CLAVE_FAVORITAS = `hf_favoritas_${sesion.id}`; // cada usuario guarda las suyas (versión de prueba)
-  const form = document.getElementById("form-flashcards");
-  const campoTema = document.getElementById("tema");
-  const botonGenerar = document.getElementById("btn-generar");
-  const estado = document.getElementById("estado");
-  const resultado = document.getElementById("resultado");
-  const contenedor = document.getElementById("tarjetas");
-  const listaFavoritas = document.getElementById("favoritas");
+  const listaMazos = document.getElementById("mazos");
+  const dlgMazo = document.getElementById("dlg-mazo");
+  const formMazo = document.getElementById("form-mazo");
+  const dlgIa = document.getElementById("dlg-ia");
+  let despuesDeCrearMazo = null;
 
-  /* ---------- Favoritas ---------- */
-  const llave = (tema, pregunta) => `${tema}||${pregunta}`;
-
-  function leerFavoritas() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_FAVORITAS)) || []; }
-    catch { return []; }
-  }
-  function guardarFavoritas(lista) {
-    localStorage.setItem(CLAVE_FAVORITAS, JSON.stringify(lista));
-  }
-  function esFavorita(tema, pregunta) {
-    return leerFavoritas().some((f) => llave(f.tema, f.pregunta) === llave(tema, pregunta));
-  }
-  function alternarFavorita(tarjeta) {
-    const lista = leerFavoritas();
-    const k = llave(tarjeta.tema, tarjeta.pregunta);
-    const existe = lista.some((f) => llave(f.tema, f.pregunta) === k);
-    guardarFavoritas(existe ? lista.filter((f) => llave(f.tema, f.pregunta) !== k) : [...lista, tarjeta]);
-    pintarFavoritas();
-    return !existe;
-  }
-
-  function pintarFavoritas() {
-    const lista = leerFavoritas();
-    listaFavoritas.replaceChildren();
-    if (!lista.length) {
+  /* ---------- Lista de mazos ---------- */
+  function pintarMazos() {
+    const mazos = mazosOrdenados();
+    listaMazos.replaceChildren();
+    if (!mazos.length) {
       const vacio = document.createElement("p");
       vacio.className = "vacio";
-      vacio.textContent = "Aún no tienes favoritas. Toca “Guardar” en una tarjeta para verla aquí.";
-      listaFavoritas.append(vacio);
+      vacio.textContent = "Aún no tienes mazos. Crea uno nuevo o genera uno con IA.";
+      listaMazos.append(vacio);
       return;
     }
-    lista.forEach((f) => {
-      const fila = document.createElement("article");
-      fila.className = "favorita";
-      const texto = document.createElement("div");
-      const tema = document.createElement("p"); tema.className = "favorita__tema"; tema.textContent = f.tema;
-      const preg = document.createElement("p"); preg.className = "favorita__pregunta"; preg.textContent = f.pregunta;
-      const resp = document.createElement("p"); resp.textContent = f.respuesta;
-      texto.append(tema, preg, resp);
-
-      const quitar = document.createElement("button");
-      quitar.type = "button";
-      quitar.className = "guardar";
-      quitar.textContent = "Quitar";
-      quitar.addEventListener("click", () => {
-        guardarFavoritas(leerFavoritas().filter((x) => llave(x.tema, x.pregunta) !== llave(f.tema, f.pregunta)));
-        pintarFavoritas();
-        // actualiza el botón "Guardar" de las tarjetas que estén en pantalla
-        contenedor.querySelectorAll(".guardar").forEach((b) => {
-          if (b.dataset.llave === llave(f.tema, f.pregunta)) {
-            b.setAttribute("aria-pressed", "false");
-            b.textContent = "Guardar";
-          }
-        });
-      });
-      fila.append(texto, quitar);
-      listaFavoritas.append(fila);
+    mazos.forEach((m) => {
+      const enlace = document.createElement("a");
+      enlace.className = "mazo";
+      enlace.href = `mazo.html?id=${encodeURIComponent(m.id)}`;
+      const nombre = document.createElement("strong");
+      nombre.textContent = m.nombre;
+      const cantidad = document.createElement("span");
+      cantidad.textContent = m.tarjetas.length === 1 ? "1 tarjeta" : `${m.tarjetas.length} tarjetas`;
+      const fecha = document.createElement("span");
+      fecha.className = "mazo__fecha";
+      fecha.textContent = `Modificado: ${formatearFecha(m.modificado)}`;
+      enlace.append(nombre, cantidad, fecha);
+      listaMazos.append(enlace);
     });
   }
 
-  /* ---------- Tarjetas ---------- */
-  function crearTarjeta(tema, t) {
-    const caja = document.createElement("article");
-    caja.className = "flashcard";
+  /* ---------- Ventanas: cerrar ---------- */
+  [dlgMazo, dlgIa].forEach((dlg) => {
+    dlg.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+  });
 
-    const flip = document.createElement("button");
-    flip.type = "button";
-    flip.className = "flip";
-    flip.setAttribute("aria-pressed", "false");
-    flip.setAttribute("aria-label", "Voltear tarjeta");
-
-    const frente = document.createElement("span");
-    frente.className = "cara cara--frente";
-    frente.textContent = t.pregunta;
-    const dorso = document.createElement("span");
-    dorso.className = "cara cara--dorso";
-    dorso.textContent = t.respuesta;
-    dorso.setAttribute("aria-hidden", "true");
-    flip.append(frente, dorso);
-
-    flip.addEventListener("click", () => {
-      const volteada = flip.classList.toggle("volteada");
-      flip.setAttribute("aria-pressed", String(volteada));
-      frente.setAttribute("aria-hidden", String(volteada));
-      dorso.setAttribute("aria-hidden", String(!volteada));
-    });
-
-    const guardar = document.createElement("button");
-    guardar.type = "button";
-    guardar.className = "guardar";
-    guardar.dataset.llave = llave(tema, t.pregunta);
-    const marcar = (si) => {
-      guardar.setAttribute("aria-pressed", String(si));
-      guardar.textContent = si ? "Guardada" : "Guardar";
-    };
-    marcar(esFavorita(tema, t.pregunta));
-    guardar.addEventListener("click", () => marcar(alternarFavorita({ tema, pregunta: t.pregunta, respuesta: t.respuesta })));
-
-    caja.append(flip, guardar);
-    return caja;
-  }
-
-  /* ---------- Mensajes ---------- */
-  function mostrarError(texto) {
-    const caja = document.getElementById("mensaje");
+  /* ---------- Nuevo mazo ---------- */
+  function mensajeMazo(texto) {
+    const caja = document.getElementById("mensaje-mazo");
     caja.textContent = texto;
-    caja.className = "mensaje mensaje--visible mensaje--error";
+    caja.className = texto ? "mensaje mensaje--visible mensaje--error" : "mensaje";
   }
-  function limpiarMensajes() {
-    const caja = document.getElementById("mensaje");
-    caja.className = "mensaje";
-    caja.textContent = "";
-    campoTema.closest(".campo").classList.remove("campo--error");
-    form.querySelector('[data-error-para="tema"]').textContent = "";
+  function abrirNuevoMazo(callback = null) {
+    despuesDeCrearMazo = callback;
+    formMazo.reset();
+    mensajeMazo("");
+    dlgMazo.showModal();
+    document.getElementById("nombre-mazo").focus();
   }
+  document.getElementById("btn-mazo").addEventListener("click", () => abrirNuevoMazo());
 
-  /* ---------- Generar ---------- */
-  form.addEventListener("submit", async (e) => {
+  formMazo.addEventListener("submit", (e) => {
     e.preventDefault();
-    limpiarMensajes();
-
-    const tema = campoTema.value.trim();
-    if (!tema) {
-      campoTema.closest(".campo").classList.add("campo--error");
-      form.querySelector('[data-error-para="tema"]').textContent = "Escribe un tema para generar las tarjetas.";
-      return;
+    try {
+      const mazo = crearMazo({
+        nombre: document.getElementById("nombre-mazo").value,
+        descripcion: document.getElementById("descripcion-mazo").value,
+      });
+      dlgMazo.close();
+      pintarMazos();
+      if (despuesDeCrearMazo) despuesDeCrearMazo(mazo);
+      else window.location.href = `mazo.html?id=${encodeURIComponent(mazo.id)}`;
+    } catch (err) {
+      mensajeMazo(err.message);
     }
+  });
+
+  /* ---------- Crear manualmente ---------- */
+  document.getElementById("btn-manual").addEventListener("click", () => {
+    const mazos = mazosOrdenados();
+    const abrir = (mazoId) => abrirEditorTarjeta({ mazoId, alCambiar: pintarMazos });
+    if (mazos.length) abrir(mazos[0].id);
+    else abrirNuevoMazo((mazo) => abrir(mazo.id)); // primero necesita un mazo
+  });
+
+  /* ---------- Crear con IA ---------- */
+  const formIa = document.getElementById("form-ia");
+  const previa = document.getElementById("ia-previa");
+  const listaPrevia = document.getElementById("ia-lista");
+  const estadoIa = document.getElementById("ia-estado");
+  const botonGenerar = document.getElementById("ia-generar");
+
+  function mensajeIa(texto) {
+    const caja = document.getElementById("mensaje-ia");
+    caja.textContent = texto;
+    caja.className = texto ? "mensaje mensaje--visible mensaje--error" : "mensaje";
+  }
+
+  document.getElementById("btn-ia").addEventListener("click", () => {
+    formIa.reset();
+    formIa.hidden = false;
+    previa.hidden = true;
+    mensajeIa("");
+    dlgIa.showModal();
+    document.getElementById("ia-tema").focus();
+  });
+
+  // Si el nombre está vacío, sugiere el tema como nombre del mazo
+  document.getElementById("ia-tema").addEventListener("blur", () => {
+    const nombre = document.getElementById("ia-nombre");
+    if (!nombre.value.trim()) nombre.value = document.getElementById("ia-tema").value.trim().slice(0, 60);
+  });
+
+  formIa.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    mensajeIa("");
+    const tema = document.getElementById("ia-tema").value.trim();
+    const cantidad = Number(document.getElementById("ia-cantidad").value);
+    const nombre = document.getElementById("ia-nombre").value.trim();
+
+    if (!tema) return mensajeIa("Escribe un tema para generar las tarjetas.");
+    if (!nombre) return mensajeIa("Escribe un nombre para el mazo.");
 
     botonGenerar.disabled = true;
-    estado.classList.add("estado--visible");
-    resultado.hidden = true;
-
+    estadoIa.classList.add("estado--visible");
     try {
       const resp = await fetch("/api/flashcards", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tema }),
+        body: JSON.stringify({ tema, cantidad }),
       });
       const datos = await resp.json().catch(() => ({}));
       if (!resp.ok) throw new Error(datos.error || "No se pudieron generar las tarjetas.");
-
-      contenedor.replaceChildren(...datos.flashcards.map((t) => crearTarjeta(datos.tema, t)));
-      document.getElementById("titulo-resultado").textContent = `Tarjetas sobre: ${datos.tema}`;
-      resultado.hidden = false;
+      mostrarVistaPrevia(nombre, datos.flashcards);
     } catch (err) {
-      const sinServidor = err instanceof TypeError; // fetch falla así cuando no hay servidor
-      mostrarError(sinServidor
+      mensajeIa(err instanceof TypeError
         ? "No se pudo conectar con el servidor. Abre la página desde http://localhost:3000 y revisa que el servidor esté encendido."
         : err.message);
     } finally {
       botonGenerar.disabled = false;
-      estado.classList.remove("estado--visible");
+      estadoIa.classList.remove("estado--visible");
     }
   });
 
-  pintarFavoritas();
+  /* Vista previa editable: no se guarda nada hasta confirmar */
+  let nombreBorrador = "";
+
+  function mostrarVistaPrevia(nombre, tarjetas) {
+    nombreBorrador = nombre;
+    listaPrevia.replaceChildren();
+    tarjetas.forEach((t) => agregarFilaPrevia(t.pregunta, t.respuesta));
+    actualizarResumen();
+    formIa.hidden = true;
+    previa.hidden = false;
+  }
+
+  function actualizarResumen() {
+    const n = listaPrevia.children.length;
+    document.getElementById("ia-resumen").textContent =
+      `Mazo “${nombreBorrador}”: ${n} ${n === 1 ? "tarjeta" : "tarjetas"}. Revisa y edita lo que necesites; el mazo se crea al confirmar.`;
+  }
+
+  function agregarFilaPrevia(anverso, reverso) {
+    const fila = document.createElement("article");
+    fila.className = "previa__tarjeta";
+
+    const campos = document.createElement("div");
+    campos.className = "previa__campos";
+    const crearCampo = (etiqueta, valor, filas, max) => {
+      const label = document.createElement("label");
+      label.textContent = etiqueta;
+      const area = document.createElement("textarea");
+      area.rows = filas;
+      area.maxLength = max;
+      area.value = valor;
+      label.append(area);
+      return label;
+    };
+    campos.append(crearCampo("Anverso", anverso, 2, 300), crearCampo("Reverso", reverso, 3, 600));
+
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "guardar";
+    quitar.textContent = "Quitar";
+    quitar.addEventListener("click", () => { fila.remove(); actualizarResumen(); });
+
+    fila.append(campos, quitar);
+    listaPrevia.append(fila);
+  }
+
+  document.getElementById("ia-volver").addEventListener("click", () => {
+    previa.hidden = true;
+    formIa.hidden = false;
+    mensajeIa("");
+  });
+
+  document.getElementById("ia-confirmar").addEventListener("click", () => {
+    mensajeIa("");
+    const tarjetas = [...listaPrevia.children].map((fila) => {
+      const [anverso, reverso] = fila.querySelectorAll("textarea");
+      return { anverso: anverso.value, reverso: reverso.value };
+    });
+    if (tarjetas.some((t) => !t.anverso.trim() || !t.reverso.trim())) {
+      return mensajeIa("Hay tarjetas con el anverso o el reverso vacío. Complétalas o quítalas.");
+    }
+    try {
+      const mazo = crearMazoConTarjetas(nombreBorrador, tarjetas);
+      window.location.href = `mazo.html?id=${encodeURIComponent(mazo.id)}`;
+    } catch (err) {
+      mensajeIa(err.message);
+    }
+  });
+
+  pintarMazos();
 }

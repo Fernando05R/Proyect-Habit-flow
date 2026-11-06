@@ -1,0 +1,141 @@
+/* Comunidad Habit Flow: estilos aislados */
+.comunidad{max-width:1150px;margin:0 auto;padding:42px 22px 80px}
+.comunidad__encabezado{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:34px}
+.comunidad__etiqueta{font-size:11px;font-weight:800;letter-spacing:2px;color:#7d7d88}
+.comunidad__encabezado h1{font-size:clamp(32px,5vw,46px);letter-spacing:-1.6px;margin:8px 0}
+.comunidad__encabezado p{color:#71717a;margin:0}
+.comunidad__insignia{background:#fff0f3;color:#e83e68;border-radius:22px;padding:22px;font-size:25px;font-weight:900}
+.comunidad__layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:24px;align-items:start}
+.comunidad__principal{min-width:0}
+.comunidad__panel,.comunidad__post{background:#fff;border:1px solid #e9e9ee;border-radius:20px;padding:24px;box-shadow:0 4px 18px #1a1a3010}
+.comunidad__label{font-weight:750;display:block;margin-bottom:13px}
+.comunidad textarea{display:block;width:100%;resize:vertical;min-height:105px;padding:15px;border:1px solid #e1e1e8;border-radius:13px;background:#fafafa;color:#222;font:inherit;outline:none}
+.comunidad textarea:focus{border-color:#ed6081;box-shadow:0 0 0 3px #ff2d551c}
+.comunidad__acciones{display:flex;justify-content:space-between;align-items:center;margin-top:13px;color:#8a8a93;font-size:13px}
+.comunidad__boton{border:0;border-radius:999px;background:#ff2d55;color:white;font:inherit;font-weight:700;padding:11px 22px;cursor:pointer}
+.comunidad__boton:hover{background:#e0224a}
+.comunidad__boton:disabled{opacity:.5;cursor:not-allowed}
+.comunidad__feed-cabecera{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:29px 0 15px}
+.comunidad__feed-cabecera h2{font-size:19px;margin:0}
+.comunidad__feed-cabecera span{font-size:13px;color:#8a8a93}
+.comunidad__feed{display:grid;gap:15px}
+.comunidad__post{padding:20px 23px}
+.comunidad__autor{display:flex;align-items:center;gap:11px}
+.comunidad__avatar{width:41px;height:41px;flex:none;border-radius:50%;display:grid;place-items:center;background:#f1efff;color:#6a55b8;font-weight:800}
+.comunidad__autor strong{display:block;font-size:14px}
+.comunidad__fecha{font-size:12px;color:#92929b}
+.comunidad__texto{white-space:pre-wrap;overflow-wrap:anywhere;margin:17px 0;line-height:1.65}
+.comunidad__post-acciones{display:flex;gap:12px;padding-top:14px;border-top:1px solid #f0f0f3}
+.comunidad__accion{border:0;border-radius:999px;padding:8px 13px;background:#f5f5f7;color:#52525b;cursor:pointer;font:inherit;font-size:13px}
+.comunidad__accion[aria-pressed="true"]{background:#ffe7ed;color:#d9234d}
+.comunidad__comentarios{margin-top:17px;padding-top:14px;border-top:1px solid #eee}
+.comunidad__comentario{background:#f7f7f9;padding:12px;border-radius:12px;margin-bottom:9px;font-size:14px}
+.comunidad__comentario strong{margin-right:7px}
+.comunidad__comentario p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
+.comunidad__comentario-form{display:flex;gap:9px;margin-top:13px}
+.comunidad__comentario-form input{min-width:0;flex:1;border:1px solid #dddde5;border-radius:11px;padding:10px 12px;font:inherit}
+.comunidad__comentario-form button{border:0;background:#24242a;color:white;border-radius:11px;padding:10px 14px;cursor:pointer}
+.comunidad__lateral h2{font-size:17px;margin:0 0 13px}
+.comunidad__lateral p{font-size:14px;color:#666674;line-height:1.7}
+.comunidad__regla{border-top:1px solid #eee;padding:13px 0;font-size:13px;color:#62626e}
+.comunidad__vacio{text-align:center;background:white;padding:45px 20px;border-radius:18px;color:#777}
+#mensaje-comunidad:empty{display:none}
+#mensaje-comunidad{color:#bb284a;font-size:14px}
+@media(max-width:780px){.comunidad__layout{grid-template-columns:1fr}.comunidad__lateral{order:2}.comunidad{padding:24px 15px 55px}.comunidad__panel,.comunidad__post{padding:18px}.comunidad__insignia{display:none}}
+
+/* ==================================
+   HABIT FLOW - EDITAR Y ELIMINAR
+   ================================== */
+
+/* Cabecera de publicación */
+.comunidad__post-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* Botones exclusivos del autor */
+.comunidad__opciones-autor {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.comunidad__opciones-autor .comunidad__accion {
+  font-size: 12px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+/* Editar */
+.comunidad__accion--editar {
+  background: #f0efff;
+  color: #5948a3;
+}
+
+.comunidad__accion--editar:hover {
+  background: #e5e2ff;
+}
+
+/* Eliminar */
+.comunidad__accion--eliminar {
+  background: #fff0f2;
+  color: #c62849;
+}
+
+.comunidad__accion--eliminar:hover {
+  background: #ffe0e6;
+}
+
+/* Formulario de edición */
+.comunidad__editor {
+  margin: 17px 0;
+}
+
+.comunidad__editar-textarea {
+  width: 100%;
+  min-height: 105px;
+  padding: 15px;
+  border: 1px solid #e1e1e8;
+  border-radius: 13px;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+  outline: none;
+}
+
+.comunidad__editar-textarea:focus {
+  border-color: #ed6081;
+  box-shadow: 0 0 0 3px #ff2d551c;
+}
+
+/* Guardar y cancelar */
+.comunidad__editor-acciones {
+  display: flex;
+  gap: 9px;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.comunidad__editor .comunidad__boton {
+  font-size: 13px;
+  padding: 9px 17px;
+}
+
+/* Adaptación para celulares */
+@media (max-width: 540px) {
+  .comunidad__post-cabecera {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .comunidad__opciones-autor {
+    justify-content: flex-start;
+  }
+}

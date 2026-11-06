@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Flashcards con IA · Habit Flow</title>
+  <title>Flashcards · Habit Flow</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/landing.css">
   <link rel="stylesheet" href="css/flashcards.css">
@@ -12,41 +12,94 @@
   <header id="barra"></header>
 
   <main class="pagina">
-    <h1>Flashcards con IA</h1>
-    <p class="pagina__intro">Escribe un tema y se generan 10 tarjetas para estudiar. Toca una tarjeta para ver la respuesta.</p>
+    <h1>Flashcards</h1>
+    <p class="pagina__intro">Organiza tus tarjetas en mazos. Créalas tú o con ayuda de la IA, y estudia en orden aleatorio.</p>
 
-    <section class="tarjeta generador" aria-label="Generar flashcards">
-      <div id="mensaje" class="mensaje" role="alert"></div>
-      <form id="form-flashcards" novalidate>
-        <div class="generador__fila">
-          <div class="campo">
-            <label for="tema">Tema</label>
-            <input id="tema" name="tema" type="text" maxlength="100" placeholder="Ejemplo: Redes de computadoras" autocomplete="off" required>
-            <span class="campo__error" data-error-para="tema"></span>
-          </div>
-          <button class="boton" id="btn-generar" type="submit">Generar tarjetas</button>
-        </div>
-      </form>
-    </section>
-
-    <div id="estado" class="estado" role="status">
-      <span class="giro" aria-hidden="true"></span>
-      <span>Generando tus tarjetas… puede tardar unos segundos.</span>
+    <div class="acciones">
+      <button class="boton boton--auto" id="btn-ia" type="button">Crear con IA</button>
+      <button class="boton boton--auto boton--contorno" id="btn-manual" type="button">Crear manualmente</button>
+      <button class="boton boton--auto boton--contorno" id="btn-mazo" type="button">Nuevo mazo</button>
     </div>
 
-    <section id="resultado" hidden>
-      <h2 class="subtitulo" id="titulo-resultado"></h2>
-      <div id="tarjetas" class="tarjetas-grid"></div>
-    </section>
-
-    <section aria-labelledby="titulo-favoritas">
-      <h2 class="subtitulo" id="titulo-favoritas">Mis favoritas</h2>
-      <div id="favoritas" class="favoritas"></div>
-    </section>
+    <h2 class="subtitulo">Mis mazos</h2>
+    <div id="mazos" class="mazos"></div>
   </main>
+
+  <!-- Nuevo mazo -->
+  <dialog id="dlg-mazo" class="modal" aria-labelledby="titulo-mazo">
+    <form id="form-mazo" novalidate>
+      <div class="modal__cabecera">
+        <h2 id="titulo-mazo">Nuevo mazo</h2>
+        <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      </div>
+      <div id="mensaje-mazo" class="mensaje" role="alert"></div>
+      <div class="campo">
+        <label for="nombre-mazo">Nombre del mazo</label>
+        <input id="nombre-mazo" type="text" maxlength="60" placeholder="Ejemplo: Redes de computadoras" autocomplete="off" required>
+      </div>
+      <div class="campo">
+        <label for="descripcion-mazo">Descripción (opcional)</label>
+        <input id="descripcion-mazo" type="text" maxlength="200" autocomplete="off">
+      </div>
+      <div class="modal__acciones">
+        <button type="button" class="boton boton--auto boton--contorno" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton boton--auto">Crear mazo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Crear con IA -->
+  <dialog id="dlg-ia" class="modal modal--ancho" aria-labelledby="titulo-ia">
+    <div class="modal__cabecera">
+      <h2 id="titulo-ia">Crear mazo con IA</h2>
+      <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <div id="mensaje-ia" class="mensaje" role="alert"></div>
+
+    <form id="form-ia" novalidate>
+      <div class="campo">
+        <label for="ia-tema">Tema de estudio</label>
+        <input id="ia-tema" type="text" maxlength="100" placeholder="Ejemplo: Redes de computadoras" autocomplete="off" required>
+      </div>
+      <div class="fila-dos">
+        <div class="campo">
+          <label for="ia-cantidad">Cantidad de tarjetas</label>
+          <select id="ia-cantidad">
+            <option value="10">10</option>
+            <option value="15">15</option>
+            <option value="20">20</option>
+            <option value="25">25</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="ia-nombre">Nombre del mazo</label>
+          <input id="ia-nombre" type="text" maxlength="60" autocomplete="off" required>
+        </div>
+      </div>
+      <div id="ia-estado" class="estado" role="status">
+        <span class="giro" aria-hidden="true"></span>
+        <span>Generando tus tarjetas… puede tardar unos segundos.</span>
+      </div>
+      <div class="modal__acciones">
+        <button type="button" class="boton boton--auto boton--contorno" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton boton--auto" id="ia-generar">Generar con IA</button>
+      </div>
+    </form>
+
+    <section id="ia-previa" hidden>
+      <p class="pagina__intro" id="ia-resumen"></p>
+      <div id="ia-lista" class="previa"></div>
+      <div class="modal__acciones">
+        <button type="button" class="boton boton--auto boton--contorno" id="ia-volver">Volver</button>
+        <button type="button" class="boton boton--auto" id="ia-confirmar">Confirmar y crear mazo</button>
+      </div>
+    </section>
+  </dialog>
 
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
+  <script src="js/mazos.js"></script>
+  <script src="js/editor.js"></script>
   <script src="js/flashcards.js"></script>
   <script>protegerPagina(); pintarBarra(); iniciarFlashcards();</script>
 </body>

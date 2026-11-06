@@ -6,22 +6,177 @@
   <title>Rutinas de ejercicio · Habit Flow</title>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/flashcards.css">
+  <link rel="stylesheet" href="css/rutinas.css">
 </head>
 <body>
   <header id="barra"></header>
 
   <main class="pagina">
     <h1>Rutinas de ejercicio</h1>
-    <p class="pagina__intro">Elige lugar y nivel, y sigue tu rutina con temporizador.</p>
-    <div class="proximamente">
-      <p><strong>Esta herramienta se está construyendo.</strong></p>
-      <p>Pronto podrás usarla desde aquí.</p>
-      <a class="boton boton--auto" href="dashboard.html">Volver al Dashboard</a>
-    </div>
+
+    <!-- ========== 1. Cuestionario ========== -->
+    <section id="vista-form" hidden>
+      <p class="pagina__intro">Cuéntanos un poco sobre ti para armar tu plan semanal. Tu nivel se decide por tu experiencia, no por tu peso, estatura o sexo.</p>
+      <div id="mensaje-form" class="mensaje" role="alert"></div>
+
+      <form id="form-rutina" class="rut-form" novalidate>
+        <fieldset class="rut-grupo">
+          <legend>Sobre ti</legend>
+          <div class="fila-dos">
+            <div class="campo"><label for="edad">Edad</label><input id="edad" type="number" min="14" max="90" inputmode="numeric"></div>
+            <div class="campo">
+              <label for="sexo">Sexo</label>
+              <select id="sexo"><option value="">Elige…</option><option value="mujer">Mujer</option><option value="hombre">Hombre</option></select>
+            </div>
+          </div>
+          <div class="fila-dos">
+            <div class="campo"><label for="peso">Peso (kg)</label><input id="peso" type="number" min="30" max="300" step="0.1" inputmode="decimal"></div>
+            <div class="campo"><label for="altura">Estatura (cm)</label><input id="altura" type="number" min="100" max="230" inputmode="numeric"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="rut-grupo">
+          <legend>Tu experiencia</legend>
+          <div class="campo">
+            <label for="experiencia">¿Cuánto ejercicio has hecho?</label>
+            <select id="experiencia">
+              <option value="">Elige…</option>
+              <option value="nunca">Nunca he hecho ejercicio</option>
+              <option value="poco">Poco o de forma ocasional</option>
+              <option value="constante">Entreno de forma constante desde hace meses</option>
+              <option value="mucha">Entreno de forma constante desde hace más de un año</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="frecuencia">¿Cuántos días a la semana te mueves hoy?</label>
+            <select id="frecuencia">
+              <option value="">Elige…</option>
+              <option value="0">Ninguno</option>
+              <option value="1-2">1 o 2 días</option>
+              <option value="3-4">3 o 4 días</option>
+              <option value="5+">5 días o más</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset class="rut-grupo">
+          <legend>Tus preferencias</legend>
+          <div class="campo">
+            <label for="lugar">Lugar de entrenamiento</label>
+            <select id="lugar"><option value="casa">Casa</option><option value="gimnasio">Gimnasio</option></select>
+          </div>
+          <div class="campo">
+            <span class="rut-etiqueta">Días disponibles por semana</span>
+            <div class="rut-pildoras" role="radiogroup" aria-label="Días disponibles">
+              <label><input type="radio" name="dias" value="3"><span>3 días</span></label>
+              <label><input type="radio" name="dias" value="5"><span>5 días</span></label>
+              <label><input type="radio" name="dias" value="7"><span>7 días</span></label>
+            </div>
+          </div>
+          <div class="campo">
+            <span class="rut-etiqueta">Tiempo por sesión</span>
+            <div class="rut-pildoras" role="radiogroup" aria-label="Tiempo por sesión">
+              <label><input type="radio" name="duracion" value="20-30"><span>20 a 30 min</span></label>
+              <label><input type="radio" name="duracion" value="30-45"><span>30 a 45 min</span></label>
+              <label><input type="radio" name="duracion" value="45-60"><span>45 a 60 min</span></label>
+            </div>
+          </div>
+          <div class="campo">
+            <span class="rut-etiqueta">Intensidad preferida</span>
+            <div class="rut-pildoras" role="radiogroup" aria-label="Intensidad">
+              <label><input type="radio" name="intensidad" value="suave"><span>Suave</span></label>
+              <label><input type="radio" name="intensidad" value="moderada"><span>Moderada</span></label>
+            </div>
+          </div>
+          <div class="campo">
+            <span class="rut-etiqueta">Equipo que tienes (opcional)</span>
+            <div class="rut-pildoras rut-pildoras--multi" id="equipo"></div>
+            <p class="contador">Las rutinas no asignan cargas. En el gimnasio verás una indicación para elegir un peso ligero.</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="rut-grupo">
+          <legend>Tu salud</legend>
+          <div class="campo">
+            <span class="rut-etiqueta">¿Tienes molestias, lesiones o alguna condición que requiera adaptar el ejercicio?</span>
+            <div class="rut-pildoras" role="radiogroup" aria-label="Molestias">
+              <label><input type="radio" name="molestias" value="no"><span>No</span></label>
+              <label><input type="radio" name="molestias" value="si"><span>Sí</span></label>
+            </div>
+          </div>
+          <div class="campo" id="campo-molestias" hidden>
+            <label for="molestias-texto">Cuéntanos cuál (rodilla, espalda, etc.)</label>
+            <textarea id="molestias-texto" rows="3" maxlength="300"></textarea>
+          </div>
+        </fieldset>
+
+        <div class="acciones">
+          <button class="boton boton--auto" type="submit">Crear mi plan</button>
+          <button class="boton boton--auto boton--contorno" type="button" id="cancelar-form" hidden>Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========== 2. Plan semanal ========== -->
+    <section id="vista-plan" hidden>
+      <div class="rut-encabezado">
+        <div>
+          <h2 id="plan-nombre" class="rut-titulo"></h2>
+          <div id="plan-chips" class="rut-chips"></div>
+        </div>
+        <button class="boton boton--auto boton--contorno boton--chico" type="button" id="editar-datos">Cambiar mis datos</button>
+      </div>
+      <p id="plan-descripcion" class="pagina__intro"></p>
+      <div id="avisos" class="rut-avisos"></div>
+
+      <div class="rut-resumen" aria-live="polite">
+        <strong id="resumen-semana"></strong>
+        <div class="progreso"><div class="progreso__barra" id="barra-semana"></div></div>
+        <ul id="lista-completadas" class="rut-completadas"></ul>
+      </div>
+
+      <h3 class="subtitulo">Tu semana</h3>
+      <div id="calendario" class="rut-calendario" role="tablist" aria-label="Días de la semana"></div>
+
+      <section id="detalle-dia" class="rut-dia" aria-live="polite"></section>
+    </section>
   </main>
+
+  <!-- Temporizador de descanso -->
+  <div id="temporizador" class="rut-temporizador" hidden role="timer" aria-live="off">
+    <div class="rut-temporizador__info">
+      <span id="tmp-etiqueta" class="rut-temporizador__etiqueta"></span>
+      <strong id="tmp-tiempo" class="rut-temporizador__tiempo">00:00</strong>
+      <span id="tmp-fin" class="rut-temporizador__fin" role="status"></span>
+    </div>
+    <div class="rut-temporizador__botones">
+      <button type="button" class="boton boton--auto boton--chico" id="tmp-iniciar">Iniciar descanso</button>
+      <button type="button" class="boton boton--auto boton--chico boton--contorno" id="tmp-reiniciar">Reiniciar</button>
+      <button type="button" class="boton boton--auto boton--chico boton--contorno" id="tmp-cerrar" aria-label="Cerrar temporizador">✕</button>
+    </div>
+  </div>
+
+  <!-- Me molesta -->
+  <dialog id="dlg-molestia" class="modal" aria-labelledby="titulo-molestia">
+    <div class="modal__cabecera">
+      <h2 id="titulo-molestia">Si algo te molesta, detén el movimiento</h2>
+      <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <p><strong id="molestia-ejercicio"></strong></p>
+    <p id="molestia-alternativa"></p>
+    <p class="rut-alerta">Si el dolor es agudo o punzante, o sientes mareo, presión en el pecho o falta de aire, detén la sesión y consulta a un profesional de la salud.</p>
+    <div class="modal__acciones">
+      <button type="button" class="boton boton--auto boton--contorno" id="molestia-detener">Detener la sesión</button>
+      <button type="button" class="boton boton--auto" data-cerrar>Usaré la alternativa</button>
+    </div>
+  </dialog>
 
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
-  <script>protegerPagina(); pintarBarra();</script>
+  <script src="js/rutinas-figuras.js"></script>
+  <script src="js/rutinas-datos.js"></script>
+  <script src="js/rutinas.js"></script>
+  <script>protegerPagina(); pintarBarra(); iniciarRutinas();</script>
 </body>
 </html>
