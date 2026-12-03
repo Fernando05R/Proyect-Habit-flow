@@ -12,22 +12,14 @@
 
   <main class="pagina">
     <h1>Métodos de estudio</h1>
-    <p class="pagina__intro">Escribe un tema y la IA prepara el material por ti.</p>
+    <p class="pagina__intro">Elige cómo quieres estudiar hoy. Todos parten del mismo tema o de tus apuntes.</p>
 
-    <div class="herramientas herramientas--dos">
-      <a class="herramienta herramienta--azul" href="flashcards.html">
-        <div><h3>Flashcards</h3><p>Crea mazos de tarjetas a mano o con IA y estúdialos en orden aleatorio.</p></div>
-        <span class="herramienta__ir">Ir a flashcards</span>
-      </a>
-      <a class="herramienta herramienta--azul" href="cuestionarios.html">
-        <div><h3>Cuestionarios</h3><p>Crea exámenes con preguntas de opción múltiple y abiertas, resuélvelos y revisa tu calificación.</p></div>
-        <span class="herramienta__ir">Ir a cuestionarios</span>
-      </a>
-    </div>
+    <div class="metodos" id="metodos"></div>
   </main>
 
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
-  <script>protegerPagina(); pintarBarra();</script>
+  <script src="js/metodos.js"></script>
+  <script>protegerPagina(); pintarBarra(); pintarMetodos("metodos");</script>
 </body>
 </html>

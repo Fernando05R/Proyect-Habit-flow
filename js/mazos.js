@@ -4,10 +4,10 @@
    sección "Datos" por llamadas a la API; las páginas no cambian. */
 
 const LIMITE_TARJETAS = 25;
-// Veces que debe verse una tarjeta EN TOTAL la primera vez que se califica
-const REPETICIONES = { nosupe: 4, dificil: 3, medio: 2, facil: 1 };
-// Al volver a verla, mínimo de repeticiones pendientes según la calificación
-const PISO_REPASO = { nosupe: 2, dificil: 1, medio: 0, facil: 0 };
+// Tope de texto por cara. Sin esto cabía una tarjeta de miles de caracteres,
+// que descuadra el estudio y llena el almacenamiento del navegador.
+const LIMITE_ANVERSO = 500;
+const LIMITE_REVERSO = 1000;
 
 /* ---------- Utilidades ---------- */
 const ahoraISO = () => new Date().toISOString();
@@ -96,7 +96,7 @@ function leerMazos() {
   } catch { return []; }
 }
 function guardarMazos(lista) {
-  localStorage.setItem(claveMazos(), JSON.stringify(lista));
+  guardarEnAlmacen(claveMazos(), JSON.stringify(lista));
 }
 function mazosOrdenados() {
   return leerMazos().sort((a, b) => b.modificado.localeCompare(a.modificado));
@@ -114,6 +114,9 @@ function validarNombreMazo(nombre) {
 
 function crearMazo({ nombre, descripcion = "" }) {
   const lista = leerMazos();
+  if (esInvitado() && lista.length >= LIMITES_INVITADO.mazos) {
+    throw errorDeCupo("En la prueba puedes crear un mazo. Crea tu cuenta para tener todos los que quieras.");
+  }
   const ahora = ahoraISO();
   const mazo = {
     id: crypto.randomUUID(), nombre: validarNombreMazo(nombre),
@@ -134,9 +137,12 @@ function modificarMazo(id, cambios) {
   guardarMazos(lista);
   return mazo;
 }
-function renombrarMazo(id, nombre) {
+function actualizarMazo(id, { nombre, descripcion }) {
   const nuevo = validarNombreMazo(nombre);
-  return modificarMazo(id, (m) => { m.nombre = nuevo; });
+  return modificarMazo(id, (m) => {
+    m.nombre = nuevo;
+    m.descripcion = String(descripcion || "").trim().slice(0, 200);
+  });
 }
 function eliminarMazo(id) {
   guardarMazos(leerMazos().filter((m) => m.id !== id));
@@ -145,14 +151,25 @@ function eliminarMazo(id) {
 function prepararTarjeta(datos) {
   const anverso = limpiarHtml(datos.anverso);
   const reverso = limpiarHtml(datos.reverso);
-  if (!textoPlano(anverso)) throw new Error("El anverso no puede estar vacío.");
-  if (!textoPlano(reverso)) throw new Error("El reverso no puede estar vacío.");
+  const largoAnverso = textoPlano(anverso).length;
+  const largoReverso = textoPlano(reverso).length;
+  if (!largoAnverso) throw new Error("El anverso no puede estar vacío.");
+  if (!largoReverso) throw new Error("El reverso no puede estar vacío.");
+  if (largoAnverso > LIMITE_ANVERSO) {
+    throw new Error(`El anverso es muy largo: ${largoAnverso} caracteres de ${LIMITE_ANVERSO}. Una pregunta corta se estudia mejor.`);
+  }
+  if (largoReverso > LIMITE_REVERSO) {
+    throw new Error(`El reverso es muy largo: ${largoReverso} caracteres de ${LIMITE_REVERSO}. Si no cabe, pártelo en dos tarjetas.`);
+  }
   return { anverso, reverso, etiquetas: normalizarEtiquetas(datos.etiquetas) };
 }
 
 function agregarTarjeta(mazoId, datos) {
   const tarjeta = prepararTarjeta(datos);
   return modificarMazo(mazoId, (m) => {
+    if (esInvitado() && m.tarjetas.length >= LIMITES_INVITADO.tarjetas) {
+      throw errorDeCupo(`En la prueba puedes tener ${LIMITES_INVITADO.tarjetas} tarjetas por mazo. Crea tu cuenta para llegar a ${LIMITE_TARJETAS}.`);
+    }
     if (m.tarjetas.length >= LIMITE_TARJETAS) {
       throw new Error(`Este mazo ya tiene el máximo de ${LIMITE_TARJETAS} tarjetas.`);
     }
@@ -173,15 +190,22 @@ function eliminarTarjeta(mazoId, tarjetaId) {
 }
 
 /* Crea un mazo completo (lo usa la IA tras la confirmación del usuario). Todo o nada. */
-function crearMazoConTarjetas(nombre, tarjetas) {
+function crearMazoConTarjetas(nombre, tarjetas, descripcion = "") {
   const nombreLimpio = validarNombreMazo(nombre);
+  if (esInvitado() && leerMazos().length >= LIMITES_INVITADO.mazos) {
+    throw errorDeCupo("En la prueba puedes crear un mazo. Crea tu cuenta para tener todos los que quieras.");
+  }
   if (!tarjetas.length) throw new Error("El mazo necesita al menos una tarjeta.");
   if (tarjetas.length > LIMITE_TARJETAS) throw new Error(`Un mazo puede tener máximo ${LIMITE_TARJETAS} tarjetas.`);
-  const preparadas = tarjetas.map((t) => prepararTarjeta({ anverso: textoAHtml(t.anverso), reverso: textoAHtml(t.reverso) }));
+  const preparadas = tarjetas.map((t, i) => {
+    try { return prepararTarjeta({ anverso: textoAHtml(t.anverso), reverso: textoAHtml(t.reverso) }); }
+    catch (err) { throw new Error(`Tarjeta ${i + 1}: ${err.message}`); }
+  });
   const lista = leerMazos();
   const ahora = ahoraISO();
   const mazo = {
-    id: crypto.randomUUID(), nombre: nombreLimpio, descripcion: "", creado: ahora, modificado: ahora,
+    id: crypto.randomUUID(), nombre: nombreLimpio,
+    descripcion: String(descripcion).trim().slice(0, 200), creado: ahora, modificado: ahora,
     tarjetas: preparadas.map((t) => ({ id: crypto.randomUUID(), ...t, creado: ahora, modificado: ahora })),
   };
   lista.push(mazo);
@@ -189,7 +213,7 @@ function crearMazoConTarjetas(nombre, tarjetas) {
   return mazo;
 }
 
-/* ---------- Sesión de estudio (orden aleatorio + repeticiones) ---------- */
+/* ---------- Orden aleatorio para estudiar ---------- */
 function barajar(lista) {
   const copia = [...lista];
   for (let i = copia.length - 1; i > 0; i--) {
@@ -199,38 +223,6 @@ function barajar(lista) {
   return copia;
 }
 
-function crearSesionEstudio(ids) {
-  return {
-    cola: barajar(ids).map((id) => ({ id, restantes: 0, vistas: 0 })),
-    total: ids.length, aprendidas: 0, calificaciones: 0,
-    conteo: { nosupe: 0, dificil: 0, medio: 0, facil: 0 },
-  };
-}
-function tarjetaActual(sesion) {
-  return sesion.cola[0] || null;
-}
-
-/* Cuántas veces más se repetirá la tarjeta si se califica con este nivel */
-function restantesTras(item, nivel) {
-  if (item.vistas === 0) return REPETICIONES[nivel] - 1;
-  return nivel === "facil" ? 0 : Math.max(item.restantes - 1, PISO_REPASO[nivel]);
-}
-
-function calificarTarjeta(sesion, nivel) {
-  const item = sesion.cola.shift();
-  if (!item) return null;
-  sesion.conteo[nivel]++;
-  sesion.calificaciones++;
-  item.restantes = restantesTras(item, nivel);
-  item.vistas++;
-  if (item.restantes <= 0) { sesion.aprendidas++; return item; }
-  // Vuelve a aparecer más adelante (nunca en las siguientes 2 si hay otras tarjetas)
-  const minimo = Math.min(2, sesion.cola.length);
-  const posicion = minimo + Math.floor(Math.random() * (sesion.cola.length - minimo + 1));
-  sesion.cola.splice(posicion, 0, item);
-  return item;
-}
-
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { barajar, crearSesionEstudio, tarjetaActual, calificarTarjeta, restantesTras, REPETICIONES };
+  module.exports = { barajar, LIMITE_TARJETAS };
 }

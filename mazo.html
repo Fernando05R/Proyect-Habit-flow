@@ -22,12 +22,14 @@
 
     <section id="detalle" hidden>
       <h1 id="mazo-nombre"></h1>
+      <p class="mazo__texto" id="mazo-descripcion" hidden></p>
       <p class="pagina__intro" id="mazo-meta"></p>
 
       <div class="acciones">
         <button class="boton boton--auto" id="btn-estudiar" type="button">Estudiar</button>
+        <button class="boton boton--auto boton--contorno" id="btn-relacionar" type="button">Relacionar columnas</button>
         <button class="boton boton--auto boton--contorno" id="btn-anadir" type="button">Añadir tarjeta</button>
-        <button class="boton boton--auto boton--contorno" id="btn-renombrar" type="button">Cambiar nombre</button>
+        <button class="boton boton--auto boton--contorno" id="btn-renombrar" type="button">Editar mazo</button>
         <button class="boton boton--auto boton--contorno" id="btn-eliminar-mazo" type="button">Eliminar mazo</button>
       </div>
 
@@ -38,13 +40,17 @@
   <dialog id="dlg-renombrar" class="modal" aria-labelledby="titulo-renombrar">
     <form id="form-renombrar" novalidate>
       <div class="modal__cabecera">
-        <h2 id="titulo-renombrar">Cambiar nombre</h2>
+        <h2 id="titulo-renombrar">Editar mazo</h2>
         <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
       <div id="mensaje-renombrar" class="mensaje" role="alert"></div>
       <div class="campo">
         <label for="nuevo-nombre">Nombre del mazo</label>
         <input id="nuevo-nombre" type="text" maxlength="60" autocomplete="off" required>
+      </div>
+      <div class="campo">
+        <label for="nueva-descripcion">Descripción (opcional)</label>
+        <input id="nueva-descripcion" type="text" maxlength="200" autocomplete="off">
       </div>
       <div class="modal__acciones">
         <button type="button" class="boton boton--auto boton--contorno" data-cerrar>Cancelar</button>
@@ -57,6 +63,7 @@
   <script src="js/nav.js"></script>
   <script src="js/mazos.js"></script>
   <script src="js/editor.js"></script>
+  <script src="js/vacios.js"></script>
   <script src="js/mazo.js"></script>
   <script>protegerPagina(); pintarBarra(); iniciarMazo();</script>
 </body>

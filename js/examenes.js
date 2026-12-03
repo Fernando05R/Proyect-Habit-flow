@@ -22,7 +22,7 @@ function leerExamenes() {
     return Array.isArray(datos) ? datos : [];
   } catch { return []; }
 }
-function guardarExamenes(lista) { localStorage.setItem(claveExamenes(), JSON.stringify(lista)); }
+function guardarExamenes(lista) { guardarEnAlmacen(claveExamenes(), JSON.stringify(lista)); }
 function examenesOrdenados() { return leerExamenes().sort((a, b) => b.modificado.localeCompare(a.modificado)); }
 function obtenerExamen(id) { return leerExamenes().find((e) => e.id === id) || null; }
 
@@ -63,6 +63,9 @@ function modificarExamen(id, cambios) {
 }
 function crearExamen({ nombre }) {
   const lista = leerExamenes();
+  if (esInvitado() && lista.length >= LIMITES_INVITADO.examenes) {
+    throw errorDeCupo("En la prueba puedes crear un examen. Crea tu cuenta para tener todos los que quieras.");
+  }
   const ahora = ahoraExamen();
   const examen = { id: crypto.randomUUID(), nombre: validarNombreExamen(nombre), creado: ahora, modificado: ahora, preguntas: [], intentos: [] };
   lista.push(examen);
@@ -78,6 +81,9 @@ function eliminarExamen(id) { guardarExamenes(leerExamenes().filter((e) => e.id 
 function agregarPregunta(examenId, datos) {
   const pregunta = prepararPregunta(datos);
   return modificarExamen(examenId, (e) => {
+    if (esInvitado() && e.preguntas.length >= LIMITES_INVITADO.preguntas) {
+      throw errorDeCupo(`En la prueba puedes tener ${LIMITES_INVITADO.preguntas} preguntas por examen. Crea tu cuenta para llegar a ${LIMITE_PREGUNTAS}.`);
+    }
     if (e.preguntas.length >= LIMITE_PREGUNTAS) throw new Error(`Este examen ya tiene el máximo de ${LIMITE_PREGUNTAS} preguntas.`);
     e.preguntas.push({ id: crypto.randomUUID(), ...pregunta });
   });
@@ -97,6 +103,9 @@ function eliminarPregunta(examenId, preguntaId) {
 /* Crea un examen completo (lo usa la IA tras la confirmación). Todo o nada. */
 function crearExamenConPreguntas(nombre, preguntas) {
   const nombreLimpio = validarNombreExamen(nombre);
+  if (esInvitado() && leerExamenes().length >= LIMITES_INVITADO.examenes) {
+    throw errorDeCupo("En la prueba puedes crear un examen. Crea tu cuenta para tener todos los que quieras.");
+  }
   if (!preguntas.length) throw new Error("El examen necesita al menos una pregunta.");
   if (preguntas.length > LIMITE_PREGUNTAS) throw new Error(`Un examen puede tener máximo ${LIMITE_PREGUNTAS} preguntas.`);
   const preparadas = preguntas.map(prepararPregunta);

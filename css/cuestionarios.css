@@ -70,3 +70,22 @@
 .retro__acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .nota-final { font-size: 3rem; font-weight: 800; margin: 0; }
 .cifras { display: flex; gap: 20px; flex-wrap: wrap; margin: 8px 0 24px; color: var(--texto-suave); }
+
+/* ===== Modo contrarreloj ===== */
+.aviso { background: var(--amarillo-suave); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-size: 0.9rem; }
+.crono {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  background: var(--superficie); border-radius: 16px; box-shadow: var(--sombra);
+  padding: 12px 18px; margin: 0 0 22px;
+}
+.crono__reloj { display: flex; align-items: baseline; gap: 4px; min-width: 76px; }
+.crono__num { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.crono__seg { font-size: 0.75rem; color: var(--texto-suave); }
+.crono__barra { flex: 1; min-width: 140px; height: 10px; background: var(--borde); border-radius: 999px; overflow: hidden; }
+.crono__relleno { height: 100%; width: 100%; background: #34c759; transition: width 0.1s linear; }
+.crono__marcador { font-size: 0.8rem; color: var(--texto-suave); text-align: right; }
+.crono__marcador strong { display: block; font-size: 1.3rem; color: var(--texto); font-variant-numeric: tabular-nums; }
+.crono--poco .crono__num { color: var(--error); }
+.crono--poco .crono__relleno { background: var(--error); }
+.res-puntos { margin: 0 0 8px; font-size: 1.6rem; font-weight: 800; color: var(--rosa); }
+.etiqueta-modo { background: var(--amarillo-suave); border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; }

@@ -26,6 +26,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* El atributo hidden debe ganarle a cualquier display de una clase (por ejemplo .boton) */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: var(--fuente);
@@ -131,11 +134,38 @@ body {
   font-size: 0.875rem;
 }
 .enlace:hover { text-decoration: underline; }
+/* un botón que se ve como enlace (para acciones que no navegan) */
+.enlace--boton { background: none; border: 0; padding: 0; font: inherit; font-size: 0.875rem; cursor: pointer; }
+
+/* ---------- Ventanas (<dialog>) ----------
+   Vive aquí y no en flashcards.css porque la invitación a registrarse y las
+   ventanas de los juegos salen en páginas que no cargan esa hoja. */
+.modal {
+  width: min(520px, calc(100% - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: 24px; border: 0; border-radius: var(--radio-tarjeta);
+  background: var(--superficie); color: var(--texto); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+.modal--ancho { width: min(760px, calc(100% - 32px)); }
+.modal::backdrop { background: rgba(0, 0, 0, 0.4); }
+.modal__cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal__cabecera h2 { margin: 0; font-size: 1.3rem; }
+.modal__cerrar {
+  width: 36px; height: 36px; font: inherit; color: var(--texto-suave); background: var(--fondo);
+  border: 0; border-radius: 50%; cursor: pointer;
+}
+.modal__cerrar:hover { color: var(--texto); }
+.modal__acciones { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+
+/* En pantallas táctiles los enlaces-botón crecen: con el dedo no se atina a 20px de alto */
+@media (pointer: coarse) {
+  .enlace--boton, .guardar { min-height: 44px; display: inline-flex; align-items: center; }
+}
 
 .alinear-derecha { text-align: right; margin: -4px 0 16px; }
 
 .boton {
   display: inline-flex;
+  text-decoration: none;
   justify-content: center;
   align-items: center;
   width: 100%;
@@ -180,3 +210,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* El acceso a los datos de ejemplo: visible para quien revisa, discreto para quien usa la app */
+.pie-tarjeta--demo { margin-top: 4px; color: var(--texto-suave); font-size: 0.8125rem; }
+
+/* "(opcional)" junto a la etiqueta de un campo */
+.opcional { font-weight: 400; color: var(--texto-suave); font-size: 0.85em; }

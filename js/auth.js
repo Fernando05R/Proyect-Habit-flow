@@ -4,8 +4,118 @@
    por llamadas fetch() a la API (la validación y la interfaz se quedan igual). */
 
 const CLAVE_USUARIOS = "hf_usuarios";
+
+/* El navegador da unos 5 MB. Si se llena, setItem lanza una excepción que,
+   sin atrapar, deja al usuario sin saber por qué no se guardó su trabajo. */
+function guardarEnAlmacen(clave, valor) {
+  try {
+    localStorage.setItem(clave, valor);
+  } catch (e) {
+    if (e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22)) {
+      throw new Error("Ya no cabe más en este navegador. Borra algún mazo o examen que ya no uses e inténtalo otra vez.");
+    }
+    throw new Error("No se pudo guardar en este navegador. Si estás en una ventana privada, inténtalo en una normal.");
+  }
+}
 const CLAVE_SESION = "hf_sesion";
 const PAGINA_DESTINO = "dashboard.html";
+
+/* ---------- Modo de prueba (invitado) ----------
+   El invitado puede usar todas las herramientas de estudio, pero con cupos chicos.
+   Su trabajo vive en este navegador y se le pasa a su cuenta cuando se registra. */
+const ID_INVITADO = "invitado";
+const CLAVE_IA_INVITADO = "hf_ia_invitado";
+const LIMITES_INVITADO = { mazos: 1, tarjetas: 5, examenes: 1, preguntas: 5, ia: 1 };
+
+const esInvitado = () => obtenerSesion()?.invitado === true;
+
+function entrarComoInvitado() {
+  localStorage.setItem(CLAVE_SESION, JSON.stringify({ id: ID_INVITADO, nombre: "Invitado", invitado: true }));
+  sessionStorage.removeItem("hf_destino"); // si venía de una página protegida, ya no aplica
+  window.location.href = PAGINA_DESTINO;
+}
+
+/* Enlace "pruébalo sin cuenta" de login.html y registro.html.
+   Solo aparece para quien no tiene ninguna sesión: si ya está probando, no tiene caso. */
+function engancharProbar() {
+  const boton = document.getElementById("btn-probar");
+  const pie = document.getElementById("pie-prueba");
+  if (!boton || !pie) return;
+  if (obtenerSesion()) return;
+  pie.hidden = false;
+  boton.addEventListener("click", entrarComoInvitado);
+}
+
+function salirDeLaPrueba() {
+  if (!confirm("Si sales de la prueba se borra lo que creaste. ¿Quieres salir?")) return;
+  [`hf_mazos_${ID_INVITADO}`, `hf_examenes_${ID_INVITADO}`, CLAVE_IA_INVITADO, CLAVE_SESION]
+    .forEach((k) => localStorage.removeItem(k));
+  window.location.href = "index.html";
+}
+
+/* Cupo de IA: uno por herramienta ("flashcards" y "examenes") */
+function usosIA() {
+  try { return JSON.parse(localStorage.getItem(CLAVE_IA_INVITADO)) || {}; }
+  catch { return {}; }
+}
+function puedeUsarIA(herramienta) {
+  if (!esInvitado()) return true;
+  return (usosIA()[herramienta] || 0) < LIMITES_INVITADO.ia;
+}
+function registrarUsoIA(herramienta) {
+  if (!esInvitado()) return;
+  const usos = usosIA();
+  usos[herramienta] = (usos[herramienta] || 0) + 1;
+  guardarEnAlmacen(CLAVE_IA_INVITADO, JSON.stringify(usos));
+}
+
+/* Error que, en lugar de un mensaje normal, abre la invitación a registrarse */
+function errorDeCupo(mensaje) {
+  const error = new Error(mensaje);
+  error.muro = true;
+  return error;
+}
+
+/* Invitación a registrarse. Se arma en cualquier página, sin perder lo que estabas haciendo. */
+function mostrarMuroRegistro(motivo) {
+  let dlg = document.getElementById("dlg-muro");
+  if (!dlg) {
+    dlg = document.createElement("dialog");
+    dlg.id = "dlg-muro";
+    dlg.className = "modal muro";
+    dlg.innerHTML = `
+      <h2 class="muro__titulo">Crea tu cuenta gratis para seguir</h2>
+      <p class="muro__texto" id="muro-motivo"></p>
+      <p class="muro__nota">Lo que ya creaste se guarda en tu cuenta nueva.</p>
+      <div class="modal__acciones">
+        <button type="button" class="boton boton--auto boton--contorno" id="muro-seguir">Seguir probando</button>
+        <a class="boton boton--auto" href="registro.html">Crear mi cuenta</a>
+      </div>
+      <p class="muro__pie">¿Ya tienes cuenta? <a class="enlace" href="login.html">Inicia sesión</a></p>`;
+    document.body.append(dlg);
+    dlg.querySelector("#muro-seguir").addEventListener("click", () => dlg.close());
+  }
+  dlg.querySelector("#muro-motivo").textContent = motivo; // textContent evita inyección
+  if (!dlg.open) dlg.showModal();
+}
+
+/* Atajo para los catch: si el error es de cupo abre el muro, si no deja que lo maneje la página */
+function manejarErrorDeCupo(err) {
+  if (err && err.muro) { mostrarMuroRegistro(err.message); return true; }
+  return false;
+}
+
+/* Al registrarse, lo que hizo como invitado pasa a su cuenta nueva */
+function migrarDatosInvitado(nuevoId) {
+  [["hf_mazos_", "mazos"], ["hf_examenes_", "examenes"]].forEach(([prefijo]) => {
+    const datos = localStorage.getItem(prefijo + ID_INVITADO);
+    if (!datos) return;
+    // si por lo que sea ya hay datos en la cuenta nueva, no se pisan
+    if (!localStorage.getItem(prefijo + nuevoId)) guardarEnAlmacen(prefijo + nuevoId, datos);
+    localStorage.removeItem(prefijo + ID_INVITADO);
+  });
+  localStorage.removeItem(CLAVE_IA_INVITADO);
+}
 
 /* ---------- Utilidades de interfaz ---------- */
 function mostrarMensaje(texto, tipo) {
@@ -68,12 +178,199 @@ async function registrarUsuario({ nombre, apellidos, correo, contrasena }) {
     throw new Error("Ya existe una cuenta con ese correo. Inicia sesión o usa otro correo.");
   }
   const sal = crypto.randomUUID();
-  usuarios.push({
+  const usuario = {
     id: crypto.randomUUID(),
     nombre, apellidos, correo, sal,
     hash: await hashContrasena(contrasena, sal),
+  };
+  usuarios.push(usuario);
+  guardarEnAlmacen(CLAVE_USUARIOS, JSON.stringify(usuarios));
+  return usuario;
+}
+
+/* ---------- Cuenta (las usa perfil.html) ---------- */
+function guardarUsuarios(lista) { guardarEnAlmacen(CLAVE_USUARIOS, JSON.stringify(lista)); }
+
+function usuarioActual() {
+  const sesion = obtenerSesion();
+  if (!sesion || sesion.invitado) return null;
+  return leerUsuarios().find((u) => u.id === sesion.id) || null;
+}
+
+/* Cambia los datos del usuario y mantiene la sesión al día (el nombre sale en la barra) */
+function modificarUsuario(cambios) {
+  const sesion = obtenerSesion();
+  const usuarios = leerUsuarios();
+  const usuario = usuarios.find((u) => u.id === sesion?.id);
+  if (!usuario) throw new Error("No se encontró tu cuenta. Vuelve a iniciar sesión.");
+  cambios(usuario, usuarios); // si lanza un error, no se guarda nada
+  guardarUsuarios(usuarios);
+  localStorage.setItem(CLAVE_SESION, JSON.stringify({ id: usuario.id, nombre: usuario.nombre, correo: usuario.correo }));
+  return usuario;
+}
+
+async function verificarContrasena(usuario, contrasena) {
+  if (!contrasena) throw new Error("Escribe tu contraseña para confirmar.");
+  const hash = await hashContrasena(contrasena, usuario.sal);
+  if (hash !== usuario.hash) throw new Error("La contraseña no es correcta.");
+}
+
+/* ---------- Datos de estudiante ----------
+   Todo es opcional menos el nombre y los apellidos: nadie se queda fuera de la
+   app por no querer decir dónde estudia. A propósito NO se pide fecha de
+   nacimiento ni teléfono: no hacen falta para estudiar y, como hay alumnos de
+   secundaria, es información de menores que no tiene por qué guardarse aquí. */
+const NIVELES_ESTUDIO = [
+  // "etiqueta" es la de la lista desplegable; "corto" el que se lee en el perfil
+  { valor: "secundaria", etiqueta: "Secundaria", corto: "Secundaria", unidad: "grado", maximo: 3 },
+  { valor: "preparatoria", etiqueta: "Preparatoria o bachillerato", corto: "Preparatoria", unidad: "semestre", maximo: 6 },
+  { valor: "universidad", etiqueta: "Universidad o licenciatura", corto: "Universidad", unidad: "semestre", maximo: 14, carrera: true },
+  { valor: "posgrado", etiqueta: "Posgrado (maestría o doctorado)", corto: "Posgrado", unidad: "semestre", maximo: 8, carrera: true },
+  { valor: "otro", etiqueta: "Otro o por mi cuenta", corto: "Estudio por mi cuenta", unidad: "", maximo: 0 },
+];
+const nivelPorValor = (valor) => NIVELES_ESTUDIO.find((n) => n.valor === valor) || null;
+
+const ANIO_MINIMO = 1980;
+const anioMaximo = () => new Date().getFullYear() + 1;
+
+const LARGOS = { nombre: 40, apellidos: 60, institucion: 80, carrera: 80 };
+
+/* Deja el campo listo para guardarse, o lanza un error si no cabe. */
+function campoCorto(valor, clave, etiqueta) {
+  const limpio = String(valor ?? "").trim().replace(/\s+/g, " ");
+  if (limpio.length > LARGOS[clave]) throw new Error(`${etiqueta} no puede pasar de ${LARGOS[clave]} caracteres.`);
+  return limpio;
+}
+
+function actualizarPerfil(datos) {
+  const nombre = campoCorto(datos.nombre, "nombre", "El nombre");
+  const apellidos = campoCorto(datos.apellidos, "apellidos", "Los apellidos");
+  if (!nombre) throw new Error("Escribe tu nombre.");
+  if (!apellidos) throw new Error("Escribe tus apellidos.");
+
+  const nivel = nivelPorValor(datos.nivel) ? datos.nivel : "";
+  const info = nivelPorValor(nivel);
+  const institucion = campoCorto(datos.institucion, "institucion", "El nombre de la institución");
+  // la carrera solo tiene sentido en universidad y posgrado; en otro nivel se descarta
+  const carrera = info?.carrera ? campoCorto(datos.carrera, "carrera", "La carrera") : "";
+
+  let anioIngreso = "";
+  if (String(datos.anioIngreso ?? "").trim()) {
+    const anio = Number(datos.anioIngreso);
+    if (!Number.isInteger(anio) || anio < ANIO_MINIMO || anio > anioMaximo()) {
+      throw new Error(`El año de ingreso debe estar entre ${ANIO_MINIMO} y ${anioMaximo()}.`);
+    }
+    anioIngreso = anio;
+  }
+
+  let grado = "";
+  if (info?.maximo && String(datos.grado ?? "").trim()) {
+    const n = Number(datos.grado);
+    if (!Number.isInteger(n) || n < 1 || n > info.maximo) {
+      throw new Error(`El ${info.unidad} debe estar entre 1 y ${info.maximo}.`);
+    }
+    grado = n;
+  }
+
+  return modificarUsuario((u) => {
+    Object.assign(u, { nombre, apellidos, nivel, institucion, carrera, anioIngreso, grado });
   });
-  localStorage.setItem(CLAVE_USUARIOS, JSON.stringify(usuarios));
+}
+
+/* Cómo se lee el nivel de un usuario en una sola línea: "Universidad · 7º semestre" */
+function resumenEstudios(u) {
+  const info = nivelPorValor(u?.nivel);
+  if (!info) return "";
+  const partes = [info.corto];
+  if (u.grado && info.unidad) partes.push(`${u.grado}º ${info.unidad}`);
+  return partes.join(" · ");
+}
+
+/* ---------- Foto de perfil ----------
+   Va en su propia llave y NO dentro de hf_usuarios: así la lista de cuentas se
+   queda ligera y, si una foto no cabe, no se arrastra la cuenta con ella.
+   Se guarda reducida a 256 px en JPEG (unos 30 KB); el navegador solo da unos
+   5 MB para toda la app, compartidos con los mazos y los exámenes. */
+const LADO_FOTO = 256;
+const PESO_MAXIMO_FOTO = 5 * 1024 * 1024;
+const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+const claveFoto = (id) => `hf_foto_${id}`;
+
+function leerFoto(id) {
+  const dato = localStorage.getItem(claveFoto(id));
+  return typeof dato === "string" && dato.startsWith("data:image/") ? dato : null;
+}
+
+/* Recorta al cuadrado por el centro y reduce, sin deformar la cara. */
+function reducirImagen(archivo) {
+  return new Promise((listo, falla) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const lado = Math.min(img.width, img.height);
+      const lienzo = document.createElement("canvas");
+      lienzo.width = lienzo.height = LADO_FOTO;
+      const ctx = lienzo.getContext("2d");
+      ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, LADO_FOTO, LADO_FOTO);
+      listo(lienzo.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falla(new Error("No pudimos abrir esa imagen. Prueba con otra.")); };
+    img.src = url;
+  });
+}
+
+async function guardarFoto(archivo) {
+  const usuario = usuarioActual();
+  if (!usuario) throw new Error("No se encontró tu cuenta. Vuelve a iniciar sesión.");
+  if (!archivo) throw new Error("Elige una imagen.");
+  if (!TIPOS_FOTO.includes(archivo.type)) throw new Error("La foto tiene que ser JPG, PNG o WEBP.");
+  if (archivo.size > PESO_MAXIMO_FOTO) throw new Error("Esa imagen pesa más de 5 MB. Elige una más ligera.");
+  const reducida = await reducirImagen(archivo);
+  guardarEnAlmacen(claveFoto(usuario.id), reducida);
+  return reducida;
+}
+
+function quitarFoto() {
+  const usuario = usuarioActual();
+  if (usuario) localStorage.removeItem(claveFoto(usuario.id));
+}
+
+async function cambiarContrasena({ actual, nueva, repetir }) {
+  const usuario = usuarioActual();
+  if (!usuario) throw new Error("No se encontró tu cuenta. Vuelve a iniciar sesión.");
+  await verificarContrasena(usuario, actual);
+  if (!nueva || nueva.length < 8) throw new Error("La contraseña nueva debe tener al menos 8 caracteres.");
+  if (nueva !== repetir) throw new Error("Las dos contraseñas nuevas no coinciden.");
+  if (nueva === actual) throw new Error("La contraseña nueva debe ser distinta a la actual.");
+  const sal = crypto.randomUUID(); // sal nueva en cada cambio
+  const hash = await hashContrasena(nueva, sal);
+  modificarUsuario((u) => { u.sal = sal; u.hash = hash; });
+}
+
+async function cambiarCorreo({ correo, contrasena }) {
+  const usuario = usuarioActual();
+  if (!usuario) throw new Error("No se encontró tu cuenta. Vuelve a iniciar sesión.");
+  const nuevo = String(correo || "").trim().toLowerCase();
+  if (!REGEX_CORREO.test(nuevo)) throw new Error("Escribe un correo válido, por ejemplo tu@correo.com.");
+  if (nuevo === usuario.correo) throw new Error("Ese ya es tu correo actual.");
+  await verificarContrasena(usuario, contrasena);
+  return modificarUsuario((u, todos) => {
+    if (todos.some((otro) => otro.id !== u.id && otro.correo === nuevo)) {
+      throw new Error("Ya existe otra cuenta con ese correo.");
+    }
+    u.correo = nuevo;
+  });
+}
+
+async function eliminarCuenta(contrasena) {
+  const usuario = usuarioActual();
+  if (!usuario) throw new Error("No se encontró tu cuenta. Vuelve a iniciar sesión.");
+  await verificarContrasena(usuario, contrasena);
+  guardarUsuarios(leerUsuarios().filter((u) => u.id !== usuario.id));
+  [`hf_mazos_${usuario.id}`, `hf_examenes_${usuario.id}`, `hf_completar_${usuario.id}`, claveFoto(usuario.id)]
+    .forEach((k) => localStorage.removeItem(k));
+  localStorage.removeItem(CLAVE_SESION);
 }
 
 async function autenticarUsuario(correo, contrasena) {
@@ -92,10 +389,19 @@ function obtenerSesion() {
 }
 function cerrarSesion() {
   localStorage.removeItem(CLAVE_SESION);
-  window.location.href = "login.html";
+  sessionStorage.removeItem("hf_destino");
+  window.location.href = "index.html"; // la portada vuelve a ofrecer las tres opciones
 }
+/* Páginas que el invitado NO puede abrir: son de la cuenta, no de la prueba */
+const SOLO_REGISTRADOS = ["perfil.html", "configuracion.html"];
+
 function protegerPagina() {
-  if (!obtenerSesion()) {
+  const sesion = obtenerSesion();
+  if (sesion?.invitado && SOLO_REGISTRADOS.includes(location.pathname.split("/").pop())) {
+    window.location.href = PAGINA_DESTINO;
+    return;
+  }
+  if (!sesion) {
     // Recuerda la página que quería abrir para llevarlo ahí después de iniciar sesión
     sessionStorage.setItem("hf_destino", location.pathname.split("/").pop());
     window.location.href = "login.html";
@@ -112,8 +418,42 @@ function datosDelForm(form) {
   return datos;
 }
 
+/* Portada. Son tres estados y en cada uno los botones dicen otra cosa:
+   - sin sesión: crear cuenta o probar
+   - invitado:   seguir la prueba o crear cuenta
+   - con cuenta: ir a su dashboard */
+function iniciarPortada() {
+  const sesion = obtenerSesion();
+  const $ = (id) => document.getElementById(id);
+  const principal = $("btn-comenzar");
+  const cuentaPie = $("btn-cuenta-pie");
+  const probar = [$("btn-probar"), $("btn-probar-pie")].filter(Boolean);
+
+  if (!sesion) { // el HTML ya está escrito para este caso
+    probar.forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); entrarComoInvitado(); }));
+    return;
+  }
+
+  probar.forEach((b) => { b.hidden = true; }); // quien ya entró no vuelve a "probar"
+  if ($("hero-nota")) $("hero-nota").hidden = true; // esa nota es para quien aún no entra
+
+  if (sesion.invitado) {
+    if (principal) { principal.href = PAGINA_DESTINO; principal.textContent = "Seguir mi prueba"; }
+    if ($("cierre-titulo")) $("cierre-titulo").textContent = "Guarda lo que ya hiciste";
+    if ($("cierre-texto")) $("cierre-texto").textContent = "Crea tu cuenta y tu mazo se queda contigo, en esta y en cualquier computadora donde entres.";
+    return;
+  }
+
+  if (principal) { principal.href = PAGINA_DESTINO; principal.textContent = "Ir a mi dashboard"; }
+  if (cuentaPie) { cuentaPie.href = PAGINA_DESTINO; cuentaPie.textContent = "Ir a mi dashboard"; }
+  if ($("cierre-titulo")) $("cierre-titulo").textContent = "Tu material te está esperando";
+  if ($("cierre-texto")) $("cierre-texto").textContent = "Sigue donde te quedaste o arma algo nuevo para tu próximo examen.";
+}
+
 function iniciarLogin() {
-  if (obtenerSesion()) { window.location.href = PAGINA_DESTINO; return; }
+  const sesion = obtenerSesion();
+  // al invitado no se le rebota: puede venir a entrar a su cuenta de verdad
+  if (sesion && !sesion.invitado) { window.location.href = PAGINA_DESTINO; return; }
 
   const form = document.getElementById("form-login");
   const boton = form.querySelector("button[type=submit]");
@@ -160,7 +500,8 @@ function iniciarRegistro() {
     }
     boton.disabled = true;
     try {
-      await registrarUsuario(datos);
+      const usuario = await registrarUsuario(datos);
+      migrarDatosInvitado(usuario.id); // lo que hizo probando pasa a su cuenta
       mostrarMensaje("Cuenta creada. Te llevamos a iniciar sesión…", "exito");
       setTimeout(() => (window.location.href = "login.html"), 1200);
     } catch (err) {

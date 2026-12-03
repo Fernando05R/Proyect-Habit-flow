@@ -11,10 +11,12 @@ function iniciarCuestionarios() {
     const examenes = examenesOrdenados();
     lista.replaceChildren();
     if (!examenes.length) {
-      const vacio = document.createElement("p");
-      vacio.className = "vacio";
-      vacio.textContent = "Aún no tienes exámenes. Genera uno con IA o créalo manualmente.";
-      lista.append(vacio);
+      pintarVacio(lista, {
+        dibujo: "examenes",
+        titulo: "Aquí van a vivir tus exámenes",
+        texto: "Practica con preguntas de opción múltiple y abiertas, y recibe una calificación del 0 al 10 cada vez que lo resuelvas.",
+        accion: { texto: "Crear mi primer examen con IA", alTocar: () => document.getElementById("btn-ia").click() },
+      });
       return;
     }
     examenes.forEach((e) => {
@@ -52,6 +54,7 @@ function iniciarCuestionarios() {
     try {
       ir(crearExamen({ nombre: document.getElementById("nombre-examen").value }).id);
     } catch (err) {
+      if (manejarErrorDeCupo(err)) { dlgExamen.close(); return; }
       msgExamen.textContent = err.message;
       msgExamen.className = "mensaje mensaje--visible mensaje--error";
     }
@@ -76,6 +79,9 @@ function iniciarCuestionarios() {
   selCantidad.addEventListener("change", () => { campoOtra.hidden = selCantidad.value !== "otra"; });
 
   document.getElementById("btn-ia").addEventListener("click", () => {
+    if (!puedeUsarIA("examenes")) {
+      return mostrarMuroRegistro("En la prueba puedes generar un examen con IA. Crea tu cuenta para usarla sin límite.");
+    }
     formIa.reset();
     campoOtra.hidden = true;
     formIa.hidden = false;
@@ -84,21 +90,24 @@ function iniciarCuestionarios() {
     dlgIa.showModal();
     document.getElementById("ia-tema").focus();
   });
-  document.getElementById("ia-tema").addEventListener("blur", () => {
-    const nombre = document.getElementById("ia-nombre");
-    if (!nombre.value.trim()) nombre.value = document.getElementById("ia-tema").value.trim().slice(0, 60);
+  /* El tema se sugiere como nombre, pero va de marcador de posición y no se
+     escribe dentro del campo: rellenarlo al salir del tema dejaba el cursor
+     del usuario a media palabra y lo escrito se insertaba en medio. */
+  document.getElementById("ia-tema").addEventListener("input", (e) => {
+    const sugerido = e.target.value.trim().slice(0, 60);
+    document.getElementById("ia-nombre").placeholder = sugerido || "El mismo que el tema";
   });
 
   formIa.addEventListener("submit", async (e) => {
     e.preventDefault();
     mensajeIa("");
     const tema = document.getElementById("ia-tema").value.trim();
-    const nombre = document.getElementById("ia-nombre").value.trim();
     const tipo = document.getElementById("ia-tipo").value;
     const cantidad = selCantidad.value === "otra" ? Number(document.getElementById("ia-otra").value) : Number(selCantidad.value);
 
     if (!tema) return mensajeIa("Escribe un tema para generar el examen.");
-    if (!nombre) return mensajeIa("Escribe un nombre para el examen.");
+    // sin nombre, el examen se llama como el tema
+    const nombre = document.getElementById("ia-nombre").value.trim() || tema.slice(0, 60);
     if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > LIMITE_PREGUNTAS) {
       return mensajeIa(`La cantidad debe ser un número entero entre 1 y ${LIMITE_PREGUNTAS}.`);
     }
@@ -113,6 +122,7 @@ function iniciarCuestionarios() {
       });
       const datos = await resp.json().catch(() => ({}));
       if (!resp.ok) throw new Error(datos.error || "No se pudo generar el examen.");
+      registrarUsoIA("examenes"); // la llamada ya se hizo, se cuenta aunque no confirme
       mostrarVistaPrevia(nombre, datos.preguntas);
     } catch (err) {
       mensajeIa(err instanceof TypeError
@@ -169,6 +179,7 @@ function iniciarCuestionarios() {
       });
       ir(crearExamenConPreguntas(nombreBorrador, preguntas).id);
     } catch (err) {
+      if (manejarErrorDeCupo(err)) { dlgIa.close(); return; }
       mensajeIa(err.message);
     }
   });

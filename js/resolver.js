@@ -1,13 +1,36 @@
 /* ===== Habit Flow · resolver un examen =====
-   Una pregunta por pantalla. Preguntas y opciones se barajan en cada intento.
-   El intento se guarda solo al terminar. */
+   Dos modos:
+   - normal: una pregunta por pantalla, sin prisa, con preguntas abiertas evaluadas por IA.
+   - contrarreloj: solo las preguntas de opción múltiple, con tiempo y puntos por rapidez. */
+const SEGUNDOS_POR_PREGUNTA = 20;
+const PUNTOS_MAXIMOS = 1000;
+
+/* La mitad de los puntos es por acertar y la otra mitad por la rapidez. */
+function puntosPorRespuesta(restanteMs, totalMs) {
+  const parte = Math.max(0, Math.min(1, restanteMs / totalMs));
+  return Math.round(PUNTOS_MAXIMOS * (0.5 + 0.5 * parte));
+}
+
 function iniciarResolver() {
   if (!obtenerSesion()) return;
-  const id = new URLSearchParams(window.location.search).get("id");
+  const parametros = new URLSearchParams(window.location.search);
+  const id = parametros.get("id");
+  const contrarreloj = parametros.get("modo") === "contrarreloj";
   const examen = id ? obtenerExamen(id) : null;
-  if (!examen || !examen.preguntas.length) { document.getElementById("no-encontrado").hidden = false; return; }
-
   const $ = (x) => document.getElementById(x);
+
+  if (!examen || !examen.preguntas.length) { $("no-encontrado").hidden = false; return; }
+
+  // En contrarreloj solo entran las de opción múltiple: las abiertas las califica la IA y eso tarda.
+  const preguntasJuego = contrarreloj ? examen.preguntas.filter((p) => p.tipo === "multiple") : examen.preguntas;
+  const saltadas = examen.preguntas.length - preguntasJuego.length;
+  if (!preguntasJuego.length) {
+    $("no-encontrado").hidden = false;
+    $("no-encontrado").querySelector("p").textContent =
+      "El modo contrarreloj necesita preguntas de opción múltiple y este examen no tiene ninguna.";
+    return;
+  }
+
   const vista = $("pregunta-vista");
   const resultado = $("resultado");
   const enlaceExamen = `examen.html?id=${encodeURIComponent(examen.id)}`;
@@ -15,19 +38,60 @@ function iniciarResolver() {
   $("salir").addEventListener("click", (e) => {
     if (intento && intento.indice < intento.preguntas.length && !confirm("Si sales ahora, este intento no se guardará. ¿Salir?")) e.preventDefault();
   });
-  document.title = `${examen.nombre} · Habit Flow`;
+  document.title = `${contrarreloj ? "Contrarreloj" : "Resolver"}: ${examen.nombre} · Habit Flow`;
+
+  if (contrarreloj && saltadas > 0) {
+    $("aviso-saltadas").textContent =
+      `Este examen tiene ${saltadas} ${saltadas === 1 ? "pregunta abierta que no entra" : "preguntas abiertas que no entran"} en el contrarreloj. ` +
+      `Se juega con ${preguntasJuego.length === 1 ? "la única pregunta" : `las ${preguntasJuego.length} preguntas`} de opción múltiple.`;
+    $("aviso-saltadas").hidden = false;
+  }
 
   let intento = null;
+  let cronometro = null;
+  let finTiempo = 0;
 
-  function empezar() {
-    intento = {
-      preguntas: mezclarLista(examen.preguntas).map((p) => {
-        if (p.tipo !== "multiple") return p;
-        const orden = mezclarLista([0, 1, 2, 3]); // orden de las opciones en pantalla
-        return { ...p, orden };
-      }),
-      indice: 0, detalle: [], respondida: false, ocupado: false,
+  /* ---------- Cronómetro (solo en contrarreloj) ---------- */
+  function pararCronometro() { clearInterval(cronometro); cronometro = null; }
+
+  function arrancarCronometro() {
+    pararCronometro();
+    const total = SEGUNDOS_POR_PREGUNTA * 1000;
+    finTiempo = Date.now() + total;
+    const pintar = () => {
+      const restante = Math.max(0, finTiempo - Date.now());
+      $("crono-num").textContent = String(Math.ceil(restante / 1000));
+      $("crono-relleno").style.width = `${(restante / total) * 100}%`;
+      $("crono").classList.toggle("crono--poco", restante <= 5000);
+      if (restante <= 0) { pararCronometro(); seAcaboElTiempo(); }
     };
+    cronometro = setInterval(pintar, 100);
+    pintar();
+  }
+
+  function seAcaboElTiempo() {
+    if (intento.respondida) return;
+    const p = intento.preguntas[intento.indice];
+    document.querySelectorAll("#bloque-multiple .opcion").forEach((b) => {
+      b.disabled = true;
+      if (Number(b.dataset.original) === p.correcta) b.classList.add("opcion--correcta");
+    });
+    registrar(p, "incorrecta", "(se acabó el tiempo)", p.opciones[p.correcta], p.explicacion, 0);
+    mostrarRetro("incorrecta", p.opciones[p.correcta], p.explicacion, "¡Se acabó el tiempo!");
+  }
+
+  /* ---------- Juego ---------- */
+  function empezar() {
+    pararCronometro();
+    intento = {
+      preguntas: mezclarLista(preguntasJuego).map((p) => {
+        if (p.tipo !== "multiple") return p;
+        return { ...p, orden: mezclarLista([0, 1, 2, 3]) }; // orden de las opciones en pantalla
+      }),
+      indice: 0, detalle: [], respondida: false, ocupado: false, puntos: 0,
+    };
+    $("crono").hidden = !contrarreloj;
+    $("crono-puntos").textContent = "0";
     resultado.hidden = true;
     vista.hidden = false;
     mostrar();
@@ -65,10 +129,14 @@ function iniciarResolver() {
       $("enviar-abierta").disabled = false;
       $("resp-abierta").focus({ preventScroll: true });
     }
+    if (contrarreloj) arrancarCronometro();
   }
 
-  function registrar(p, veredicto, respuestaUsuario, respuestaCorrecta, explicacion) {
+  function registrar(p, veredicto, respuestaUsuario, respuestaCorrecta, explicacion, puntos = 0) {
+    pararCronometro();
     intento.respondida = true;
+    intento.puntos += puntos;
+    if (contrarreloj) $("crono-puntos").textContent = intento.puntos.toLocaleString("es-MX");
     intento.detalle.push({
       enunciado: p.enunciado, tipo: p.tipo, veredicto,
       respuesta_usuario: respuestaUsuario, respuesta_correcta: respuestaCorrecta, explicacion: explicacion || "",
@@ -77,10 +145,11 @@ function iniciarResolver() {
     $("siguiente").textContent = ult ? "Ver resultado" : "Siguiente";
   }
 
-  function mostrarRetro(veredicto, correcta, explicacion) {
+  function mostrarRetro(veredicto, correcta, explicacion, titulo) {
     const retro = $("retro");
     retro.className = `retro retro--${veredicto}`;
-    $("retro-titulo").textContent = ETIQUETAS_VEREDICTO[veredicto] === "Correcta" ? "¡Correcta!" : veredicto === "parcial" ? "Parcialmente correcta (0.5 puntos)" : "Incorrecta";
+    $("retro-titulo").textContent = titulo
+      || (veredicto === "correcta" ? "¡Correcta!" : veredicto === "parcial" ? "Parcialmente correcta (0.5 puntos)" : "Incorrecta");
     $("retro-correcta").textContent = `Respuesta correcta: ${correcta}`;
     $("retro-explicacion").textContent = explicacion ? `Explicación: ${explicacion}` : "";
     $("retro-explicacion").hidden = !explicacion;
@@ -92,6 +161,7 @@ function iniciarResolver() {
 
   function responderMultiple(p, elegida) {
     if (intento.respondida) return;
+    const restante = contrarreloj ? Math.max(0, finTiempo - Date.now()) : 0;
     const ok = elegida === p.correcta;
     document.querySelectorAll("#bloque-multiple .opcion").forEach((b) => {
       b.disabled = true;
@@ -100,8 +170,10 @@ function iniciarResolver() {
       else if (o === elegida) b.classList.add("opcion--incorrecta");
     });
     const veredicto = ok ? "correcta" : "incorrecta";
-    registrar(p, veredicto, p.opciones[elegida], p.opciones[p.correcta], p.explicacion);
-    mostrarRetro(veredicto, p.opciones[p.correcta], p.explicacion);
+    const puntos = contrarreloj && ok ? puntosPorRespuesta(restante, SEGUNDOS_POR_PREGUNTA * 1000) : 0;
+    registrar(p, veredicto, p.opciones[elegida], p.opciones[p.correcta], p.explicacion, puntos);
+    mostrarRetro(veredicto, p.opciones[p.correcta], p.explicacion,
+      contrarreloj && ok ? `¡Correcta! +${puntos.toLocaleString("es-MX")} puntos` : undefined);
   }
 
   async function enviarAbierta() {
@@ -161,12 +233,21 @@ function iniciarResolver() {
   });
 
   function terminar() {
+    pararCronometro();
     const res = calcularResultado(intento.detalle.map((d) => d.veredicto));
-    guardarIntento(examen.id, { ...res, detalle: intento.detalle });
+    const extra = contrarreloj ? { modo: "contrarreloj", puntos: intento.puntos } : {};
+    guardarIntento(examen.id, { ...res, ...extra, detalle: intento.detalle });
     vista.hidden = true;
     resultado.hidden = false;
+    $("crono").hidden = true;
     $("res-titulo").textContent = res.nota >= 6 ? "¡Buen trabajo!" : "Sigue practicando";
     $("res-nota").textContent = `${res.nota} / 10`;
+    if (contrarreloj) {
+      $("res-puntos").textContent = `${intento.puntos.toLocaleString("es-MX")} puntos`;
+      $("res-puntos").hidden = false;
+    } else {
+      $("res-puntos").hidden = true;
+    }
     const cifras = $("res-cifras");
     cifras.replaceChildren();
     [`Aciertos: ${res.correctas}`, `Parciales: ${res.parciales}`, `Errores: ${res.incorrectas}`, `Total: ${res.total}`].forEach((t) => {
@@ -180,3 +261,5 @@ function iniciarResolver() {
   $("reintentar").addEventListener("click", empezar);
   empezar();
 }
+
+if (typeof module !== "undefined" && module.exports) module.exports = { puntosPorRespuesta, SEGUNDOS_POR_PREGUNTA, PUNTOS_MAXIMOS };

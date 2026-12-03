@@ -83,8 +83,8 @@
           </select>
         </div>
         <div class="campo">
-          <label for="ia-nombre">Nombre del examen</label>
-          <input id="ia-nombre" type="text" maxlength="60" autocomplete="off" required>
+          <label for="ia-nombre">Nombre del examen <span class="opcional">(opcional)</span></label>
+          <input id="ia-nombre" type="text" maxlength="60" autocomplete="off" placeholder="El mismo que el tema">
         </div>
       </div>
       <div id="ia-estado" class="estado" role="status">
@@ -110,6 +110,7 @@
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/examenes.js"></script>
+  <script src="js/vacios.js"></script>
   <script src="js/cuestionarios.js"></script>
   <script>protegerPagina(); pintarBarra(); iniciarCuestionarios();</script>
 </body>

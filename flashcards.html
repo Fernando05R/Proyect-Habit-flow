@@ -17,19 +17,18 @@
 
     <div class="acciones">
       <button class="boton boton--auto" id="btn-ia" type="button">Crear con IA</button>
-      <button class="boton boton--auto boton--contorno" id="btn-manual" type="button">Crear manualmente</button>
-      <button class="boton boton--auto boton--contorno" id="btn-mazo" type="button">Nuevo mazo</button>
+      <button class="boton boton--auto boton--contorno" id="btn-mazo" type="button">Crear mazo</button>
     </div>
 
     <h2 class="subtitulo">Mis mazos</h2>
     <div id="mazos" class="mazos"></div>
   </main>
 
-  <!-- Nuevo mazo -->
+  <!-- Crear mazo (manual): nombre y descripción, luego se añaden las tarjetas -->
   <dialog id="dlg-mazo" class="modal" aria-labelledby="titulo-mazo">
     <form id="form-mazo" novalidate>
       <div class="modal__cabecera">
-        <h2 id="titulo-mazo">Nuevo mazo</h2>
+        <h2 id="titulo-mazo">Crear mazo</h2>
         <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">✕</button>
       </div>
       <div id="mensaje-mazo" class="mensaje" role="alert"></div>
@@ -39,11 +38,12 @@
       </div>
       <div class="campo">
         <label for="descripcion-mazo">Descripción (opcional)</label>
-        <input id="descripcion-mazo" type="text" maxlength="200" autocomplete="off">
+        <input id="descripcion-mazo" type="text" maxlength="200" placeholder="¿De qué trata este mazo?" autocomplete="off">
       </div>
+      <p class="contador">Al crearlo pasarás al mazo para añadir tus tarjetas.</p>
       <div class="modal__acciones">
         <button type="button" class="boton boton--auto boton--contorno" data-cerrar>Cancelar</button>
-        <button type="submit" class="boton boton--auto">Crear mazo</button>
+        <button type="submit" class="boton boton--auto">Crear y añadir tarjetas</button>
       </div>
     </form>
   </dialog>
@@ -57,9 +57,15 @@
     <div id="mensaje-ia" class="mensaje" role="alert"></div>
 
     <form id="form-ia" novalidate>
-      <div class="campo">
-        <label for="ia-tema">Tema de estudio</label>
-        <input id="ia-tema" type="text" maxlength="100" placeholder="Ejemplo: Redes de computadoras" autocomplete="off" required>
+      <div class="fila-dos">
+        <div class="campo">
+          <label for="ia-tema">Tema de estudio</label>
+          <input id="ia-tema" type="text" maxlength="100" placeholder="Ejemplo: Redes de computadoras" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="ia-nombre">Nombre del mazo <span class="opcional">(opcional)</span></label>
+          <input id="ia-nombre" type="text" maxlength="60" autocomplete="off" placeholder="El mismo que el tema">
+        </div>
       </div>
       <div class="fila-dos">
         <div class="campo">
@@ -72,10 +78,31 @@
           </select>
         </div>
         <div class="campo">
-          <label for="ia-nombre">Nombre del mazo</label>
-          <input id="ia-nombre" type="text" maxlength="60" autocomplete="off" required>
+          <label for="ia-dificultad">Dificultad</label>
+          <select id="ia-dificultad">
+            <option value="facil">Fácil · definiciones directas</option>
+            <option value="media" selected>Media · conceptos y relaciones</option>
+            <option value="dificil">Difícil · aplicar y analizar</option>
+            <option value="mixta">Mixta · un poco de todo</option>
+          </select>
         </div>
       </div>
+
+      <fieldset class="material">
+        <legend>Material de apoyo (opcional)</legend>
+        <p class="contador">Si pegas tus apuntes o subes un archivo, la IA creará las tarjetas <strong>con ese contenido</strong> en lugar de con lo que ella sepa del tema.</p>
+        <div class="campo">
+          <label for="ia-material">Pega aquí tus apuntes, definiciones o el texto de la maestra</label>
+          <textarea id="ia-material" rows="5" maxlength="15000" placeholder="Capa de red: se encarga del direccionamiento lógico…"></textarea>
+        </div>
+        <div class="campo">
+          <label for="ia-archivo">O sube un archivo (.txt, .md, .pdf, .docx)</label>
+          <input id="ia-archivo" type="file" accept=".txt,.md,.pdf,.docx">
+        </div>
+        <div id="ia-archivo-estado" class="archivo" role="status" hidden></div>
+        <p class="contador" id="ia-cuenta"></p>
+      </fieldset>
+
       <div id="ia-estado" class="estado" role="status">
         <span class="giro" aria-hidden="true"></span>
         <span>Generando tus tarjetas… puede tardar unos segundos.</span>
@@ -100,6 +127,7 @@
   <script src="js/nav.js"></script>
   <script src="js/mazos.js"></script>
   <script src="js/editor.js"></script>
+  <script src="js/vacios.js"></script>
   <script src="js/flashcards.js"></script>
   <script>protegerPagina(); pintarBarra(); iniciarFlashcards();</script>
 </body>

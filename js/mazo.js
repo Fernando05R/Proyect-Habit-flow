@@ -7,6 +7,7 @@ function iniciarMazo() {
   const noEncontrado = document.getElementById("no-encontrado");
   const contenedor = document.getElementById("tarjetas");
   const btnEstudiar = document.getElementById("btn-estudiar");
+  const btnRelacionar = document.getElementById("btn-relacionar");
   const btnAnadir = document.getElementById("btn-anadir");
   const dlgRenombrar = document.getElementById("dlg-renombrar");
 
@@ -21,18 +22,24 @@ function iniciarMazo() {
     detalle.hidden = false;
     document.title = `${mazo.nombre} · Habit Flow`;
     document.getElementById("mazo-nombre").textContent = mazo.nombre;
+    const desc = document.getElementById("mazo-descripcion");
+    desc.textContent = mazo.descripcion || "";
+    desc.hidden = !mazo.descripcion;
     const n = mazo.tarjetas.length;
     document.getElementById("mazo-meta").textContent =
       `${n} de ${LIMITE_TARJETAS} tarjetas · Modificado: ${formatearFecha(mazo.modificado)}`;
     btnEstudiar.disabled = n === 0;
+    btnRelacionar.disabled = n < 2; // relacionar necesita al menos 2 parejas
     btnAnadir.disabled = n >= LIMITE_TARJETAS;
 
     contenedor.replaceChildren();
     if (!n) {
-      const vacio = document.createElement("p");
-      vacio.className = "vacio";
-      vacio.textContent = "Este mazo aún no tiene tarjetas. Presiona “Añadir tarjeta” para crear la primera.";
-      contenedor.append(vacio);
+      pintarVacio(contenedor, {
+        dibujo: "tarjetas",
+        titulo: "Este mazo todavía está vacío",
+        texto: "Cada tarjeta lleva una pregunta de un lado y su respuesta del otro. Con dos ya puedes estudiar y relacionar columnas.",
+        accion: { texto: "Añadir mi primera tarjeta", alTocar: () => btnAnadir.click() },
+      });
       return;
     }
     mazo.tarjetas.forEach((t) => contenedor.append(crearFicha(mazo, t)));
@@ -86,6 +93,7 @@ function iniciarMazo() {
 
   btnAnadir.addEventListener("click", () => abrirEditorTarjeta({ mazoId: id, alCambiar: pintar }));
   btnEstudiar.addEventListener("click", () => { window.location.href = `estudiar.html?id=${encodeURIComponent(id)}`; });
+  btnRelacionar.addEventListener("click", () => { window.location.href = `relacionar.html?id=${encodeURIComponent(id)}`; });
 
   document.getElementById("btn-eliminar-mazo").addEventListener("click", () => {
     const mazo = obtenerMazo(id);
@@ -96,12 +104,13 @@ function iniciarMazo() {
     window.location.href = "flashcards.html";
   });
 
-  /* Cambiar nombre */
+  /* Editar nombre y descripción */
   const msgRenombrar = document.getElementById("mensaje-renombrar");
   document.getElementById("btn-renombrar").addEventListener("click", () => {
     const mazo = obtenerMazo(id);
     if (!mazo) return;
     document.getElementById("nuevo-nombre").value = mazo.nombre;
+    document.getElementById("nueva-descripcion").value = mazo.descripcion || "";
     msgRenombrar.className = "mensaje";
     dlgRenombrar.showModal();
     document.getElementById("nuevo-nombre").select();
@@ -110,7 +119,10 @@ function iniciarMazo() {
   document.getElementById("form-renombrar").addEventListener("submit", (e) => {
     e.preventDefault();
     try {
-      renombrarMazo(id, document.getElementById("nuevo-nombre").value);
+      actualizarMazo(id, {
+        nombre: document.getElementById("nuevo-nombre").value,
+        descripcion: document.getElementById("nueva-descripcion").value,
+      });
       dlgRenombrar.close();
       pintar();
     } catch (err) {

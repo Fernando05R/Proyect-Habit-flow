@@ -21,8 +21,18 @@
 
     <section id="pregunta-vista" class="resolver" hidden>
       <p><a class="enlace" id="salir" href="cuestionarios.html">← Salir (el intento no se guarda)</a></p>
+      <p id="aviso-saltadas" class="aviso" hidden></p>
       <p id="progreso-texto" class="contador"></p>
       <div class="progreso"><div class="progreso__barra" id="barra-progreso"></div></div>
+
+      <div id="crono" class="crono" hidden>
+        <div class="crono__reloj">
+          <span class="crono__num" id="crono-num">20</span>
+          <span class="crono__seg">seg</span>
+        </div>
+        <div class="crono__barra"><div class="crono__relleno" id="crono-relleno"></div></div>
+        <div class="crono__marcador">Puntos <strong id="crono-puntos">0</strong></div>
+      </div>
 
       <h1 class="resolver__enunciado" id="enunciado"></h1>
 
@@ -53,6 +63,7 @@
     <section id="resultado" class="resolver" hidden>
       <h1 id="res-titulo">Resultado</h1>
       <p class="nota-final" id="res-nota"></p>
+      <p class="res-puntos" id="res-puntos" hidden></p>
       <div class="cifras" id="res-cifras"></div>
       <div class="acciones">
         <button type="button" class="boton boton--auto" id="reintentar">Intentar de nuevo</button>

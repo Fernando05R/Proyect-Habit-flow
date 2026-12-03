@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Sopa de letras | Habit Flow</title>
+
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/landing.css">
+    <link rel="stylesheet" href="css/sopa.css">
+</head>
+
+<body>
+
+    <header id="barra"></header>
+
+    <main class="pagina">
+
+        <!-- Paso 1: pedir el tema. Al generar, esta parte se esconde. -->
+        <section id="configuracion">
+
+        <p><a class="enlace" href="metodos.html">← Métodos de estudio</a></p>
+
+        <h1>Sopa de letras</h1>
+
+        <p class="pagina__intro">
+            Aprende y refuerza tus conocimientos
+            encontrando palabras clave.
+        </p>
+
+        <form id="sopa-form" class="sopa-panel">
+
+            <label>
+                Tema de estudio
+
+                <input
+                    id="tema"
+                    maxlength="100"
+                    placeholder="Ej. Estructuras de datos"
+                    required>
+            </label>
+
+            <label>
+                Material de apoyo (opcional)
+
+                <textarea
+                    id="material"
+                    maxlength="15000"
+                    rows="4"
+                    placeholder="Escribe tus apuntes aquí"></textarea>
+            </label>
+
+            <label>
+                Subir documento (opcional)
+
+                <input
+                    id="archivo"
+                    type="file"
+                    accept=".pdf,.docx,.txt,.md">
+            </label>
+
+            <label>
+                Nivel de dificultad
+
+                <select id="nivel">
+                    <option value="facil">Fácil</option>
+                    <option value="media" selected>Medio</option>
+                    <option value="dificil">Difícil</option>
+                </select>
+            </label>
+
+            <button
+                type="submit"
+                class="boton boton--auto"
+                id="generar">
+
+                Generar con IA
+
+            </button>
+
+        </form>
+
+        <p id="estado" role="status"></p>
+
+        </section>
+
+        <!-- Paso 2: solo el juego -->
+        <section id="juego" hidden>
+
+            <p><button type="button" class="enlace enlace--boton" id="cambiar-tema">← Cambiar tema</button></p>
+
+            <h1 id="titulo-juego"></h1>
+
+            <div class="sopa-panel">
+
+            <div class="sopa-marcador">
+
+                <strong id="conteo"></strong>
+
+                <strong id="tiempo">00:00</strong>
+
+            </div>
+
+            <progress
+                id="avance"
+                value="0"
+                max="1">
+            </progress>
+
+            <p>
+                Selecciona la primera y última letra
+                de cada palabra o arrastra entre ellas.
+            </p>
+
+            <div
+                id="tablero"
+                aria-label="Cuadrícula de letras">
+            </div>
+
+            <h3>Palabras por encontrar</h3>
+
+            <ul id="palabras"></ul>
+
+            <p id="mensaje" role="status"></p>
+
+            <div class="sopa-acciones">
+
+                <button
+                    type="button"
+                    class="boton boton--auto"
+                    id="pista">
+
+                    Solicitar pista
+
+                </button>
+
+                <button
+                    type="button"
+                    class="boton boton--auto boton--contorno"
+                    id="reiniciar">
+
+                    Reiniciar partida
+
+                </button>
+
+            </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="js/auth.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/sopa.js"></script>
+
+    <script>
+        protegerPagina();
+        pintarBarra();
+        iniciarSopa();
+    </script>
+
+</body>
+</html>

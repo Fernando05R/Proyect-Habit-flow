@@ -38,11 +38,15 @@
         </form>
 
         <p class="pie-tarjeta">¿No tienes cuenta? <a class="enlace" href="registro.html">Crear cuenta</a></p>
+        <p class="pie-tarjeta" id="pie-prueba" hidden>
+          ¿Solo quieres ver cómo funciona?
+          <button type="button" class="enlace enlace--boton" id="btn-probar">Pruébalo sin cuenta</button>
+        </p>
       </section>
     </div>
   </main>
 
   <script src="js/auth.js"></script>
-  <script>iniciarLogin();</script>
+  <script>iniciarLogin(); engancharProbar();</script>
 </body>
 </html>

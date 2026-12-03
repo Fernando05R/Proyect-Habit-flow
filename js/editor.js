@@ -52,7 +52,7 @@ function construirEditor() {
         </div>
       </div>
 
-      <div class="herramientas" role="toolbar" aria-label="Formato de texto">
+      <div class="barra-formato" role="toolbar" aria-label="Formato de texto">
         ${botones}
         <label class="color-herramienta">Color
           <input type="color" id="editor-color" value="#d70015" aria-label="Color del texto">
@@ -92,7 +92,7 @@ function construirEditor() {
     contador: dlg.querySelector("#editor-contador"),
     guardar: dlg.querySelector("#editor-guardar"),
     color: dlg.querySelector("#editor-color"),
-    barra: dlg.querySelector(".herramientas"),
+    barra: dlg.querySelector(".barra-formato"),
     estado: { mazoId: null, tarjeta: null, alCambiar: () => {} },
     ultimo: null,
     rango: null,
@@ -133,6 +133,7 @@ function conectarEditor() {
   ed.color.addEventListener("input", () => aplicarFormato("foreColor", ed.color.value));
 
   ed.mazo.addEventListener("change", actualizarContador);
+  [ed.anverso, ed.reverso].forEach((caja) => caja.addEventListener("input", actualizarContador));
   ed.dlg.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => ed.dlg.close()));
   ed.form.addEventListener("submit", guardarDesdeEditor);
 }
@@ -161,7 +162,14 @@ function limpiarMensajeEditor() {
 }
 function actualizarContador() {
   const mazo = obtenerMazo(ed.mazo.value);
-  ed.contador.textContent = mazo ? `Tarjetas en el mazo: ${mazo.tarjetas.length} de ${LIMITE_TARJETAS}` : "";
+  const anverso = textoPlano(ed.anverso.innerHTML).length;
+  const reverso = textoPlano(ed.reverso.innerHTML).length;
+  const partes = [];
+  if (mazo) partes.push(`Tarjetas en el mazo: ${mazo.tarjetas.length} de ${LIMITE_TARJETAS}`);
+  partes.push(`Anverso ${anverso}/${LIMITE_ANVERSO}`, `Reverso ${reverso}/${LIMITE_REVERSO}`);
+  ed.contador.textContent = partes.join(" · ");
+  // se pone en rojo en cuanto se pasa, para que no se entere hasta guardar
+  ed.contador.classList.toggle("contador--pasado", anverso > LIMITE_ANVERSO || reverso > LIMITE_REVERSO);
 }
 
 function guardarDesdeEditor(e) {
@@ -184,6 +192,7 @@ function guardarDesdeEditor(e) {
     actualizarContador();
     ed.anverso.focus();
   } catch (err) {
+    if (manejarErrorDeCupo(err)) { ed.dlg.close(); return; } // cupo de la prueba: se invita a registrarse
     mostrarMensajeEditor(err.message, "error");
   }
 }

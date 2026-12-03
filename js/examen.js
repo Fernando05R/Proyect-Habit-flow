@@ -10,6 +10,7 @@ function iniciarExamen() {
   [dlgRen, dlgPre].forEach((d) => d.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => d.close())));
 
   const btnResolver = document.getElementById("btn-resolver");
+  const btnContrarreloj = document.getElementById("btn-contrarreloj");
   const btnAnadir = document.getElementById("btn-anadir");
 
   function pintar() {
@@ -20,15 +21,23 @@ function iniciarExamen() {
     document.getElementById("examen-meta").textContent =
       `${n === 1 ? "1 pregunta" : `${n} preguntas`} de ${LIMITE_PREGUNTAS} · Modificado: ${fechaExamen(ex.modificado)}`;
     btnResolver.disabled = n === 0;
+    // el contrarreloj solo funciona con preguntas de opción múltiple
+    const multiples = ex.preguntas.filter((p) => p.tipo === "multiple").length;
+    btnContrarreloj.disabled = multiples === 0;
+    btnContrarreloj.title = multiples === 0
+      ? "Necesitas al menos una pregunta de opción múltiple."
+      : `Usa las ${multiples} preguntas de opción múltiple de este examen.`;
     btnAnadir.disabled = n >= LIMITE_PREGUNTAS;
 
     const cont = document.getElementById("preguntas");
     cont.replaceChildren();
     if (!n) {
-      const v = document.createElement("p");
-      v.className = "vacio";
-      v.textContent = "Este examen aún no tiene preguntas. Añade la primera.";
-      cont.append(v);
+      pintarVacio(cont, {
+        dibujo: "examenes",
+        titulo: "Este examen todavía está vacío",
+        texto: "Agrega preguntas de opción múltiple, con sus cuatro opciones, o preguntas abiertas que la IA te calificará.",
+        accion: { texto: "Añadir mi primera pregunta", alTocar: () => btnAnadir.click() },
+      });
     }
     ex.preguntas.forEach((p, i) => {
       const art = document.createElement("article");
@@ -73,10 +82,12 @@ function iniciarExamen() {
     lista.replaceChildren();
     const intentos = [...(ex.intentos || [])].reverse();
     if (!intentos.length) {
-      const v = document.createElement("p");
-      v.className = "vacio";
-      v.textContent = "Todavía no has resuelto este examen.";
-      lista.append(v);
+      pintarVacio(lista, {
+        dibujo: "intentos",
+        titulo: "Aún no tienes intentos",
+        texto: "Cada vez que resuelvas el examen se guarda aquí con su fecha y su calificación, para que veas cómo vas mejorando.",
+        accion: n ? { texto: "Resolver el examen", alTocar: () => btnResolver.click() } : null,
+      });
     }
     intentos.forEach((it) => {
       const det = document.createElement("details");
@@ -88,6 +99,12 @@ function iniciarExamen() {
       const resto = document.createElement("span");
       resto.textContent = `${fechaExamen(it.fecha)} · ${it.correctas} correctas, ${it.parciales} parciales, ${it.incorrectas} incorrectas`;
       sum.append(nota, resto);
+      if (it.modo === "contrarreloj") {
+        const etq = document.createElement("span");
+        etq.className = "etiqueta-modo";
+        etq.textContent = `Contrarreloj · ${(it.puntos || 0).toLocaleString("es-MX")} pts`;
+        sum.append(etq);
+      }
       det.append(sum);
       const cuerpo = document.createElement("div");
       cuerpo.className = "intento__detalle";
@@ -99,6 +116,7 @@ function iniciarExamen() {
   }
 
   btnResolver.addEventListener("click", () => { window.location.href = `resolver.html?id=${encodeURIComponent(id)}`; });
+  btnContrarreloj.addEventListener("click", () => { window.location.href = `resolver.html?id=${encodeURIComponent(id)}&modo=contrarreloj`; });
 
   /* Renombrar */
   const msgRen = document.getElementById("mensaje-renombrar");
@@ -140,7 +158,11 @@ function iniciarExamen() {
       if (editando) editarPregunta(id, editando.id, datos); else agregarPregunta(id, datos);
       dlgPre.close();
       pintar();
-    } catch (err) { msgPre.textContent = err.message; msgPre.className = "mensaje mensaje--visible mensaje--error"; }
+    } catch (err) {
+      if (manejarErrorDeCupo(err)) { dlgPre.close(); return; }
+      msgPre.textContent = err.message;
+      msgPre.className = "mensaje mensaje--visible mensaje--error";
+    }
   });
 
   pintar();
