@@ -45,8 +45,21 @@ GROQ_API_KEY=aqui_va_la_clave
 
 Este archivo **no viene en el proyecto a propósito** y nunca se sube a GitHub,
 porque la clave funciona como una contraseña: quien la tenga puede gastar la
-cuota de quien la sacó. Pídele la clave a quien lleva el proyecto, o saca la
-tuya gratis en <https://console.groq.com>.
+cuota de quien la sacó.
+
+**Saca la tuya, es gratis y toma dos minutos:**
+
+1. Entra a <https://console.groq.com> y crea una cuenta con tu correo.
+   No pide tarjeta.
+2. En el menú de la izquierda, abre **API Keys**.
+3. Pulsa **Create API Key**, ponle un nombre cualquiera y acepta.
+4. Cópiala **en ese momento**: Groq solo la muestra una vez. Si la pierdes,
+   borra esa clave y crea otra.
+5. Pégala en tu `server/.env`, después del `=`, sin comillas y sin espacios.
+
+Si prefieres usar Gemini en lugar de Groq, la clave se saca igual de rápido en
+<https://aistudio.google.com/apikey> y en el `.env` se escribe
+`PROVEEDOR=gemini` con `GEMINI_API_KEY=`.
 
 > No la pasen por el chat del grupo ni la dejen a la vista al compartir
 > pantalla. Si se filtra, hay que generar una nueva y la vieja deja de servir.
