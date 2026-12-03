@@ -2,7 +2,9 @@
 
 Aplicación web de métodos de estudio: flashcards, cuestionarios, sopa de letras,
 memorama y completa la palabra. Los cinco generan el material con inteligencia
-artificial a partir de un tema o de tus apuntes.
+artificial a partir de un tema; las flashcards, la sopa, el memorama y completa la
+palabra aceptan además tus propios apuntes o un archivo. Los exámenes, por ahora,
+solo parten del tema.
 
 La página abre en **http://localhost:3000**
 
